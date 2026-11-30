@@ -351,3 +351,10 @@ export interface PurchasePlansDto {
   effective_discount_percent: number;
   plans: PurchasePlanDto[];
 }
+
+// --- Remote config (GET api/config) ---
+
+export interface RemoteConfigDto {
+  /** "newyear" turns the New Year decor on, "none" off; absent: by date. */
+  season?: string | null;
+}

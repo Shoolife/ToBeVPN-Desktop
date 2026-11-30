@@ -776,3 +776,186 @@ html[data-window-frame="desktop"] .update-banner-overlay {
    only for an animation and drops when it ends re-rasterises the text, and
    the text on screen seemed to shake as the animation started and ended. */
 .screen-layer { will-change: opacity; }
+
+/* New Year: frost on the app's cards, as on a frozen window: a white
+   bloom creeping in at the corners and a thin icy rim. Only while the New
+   Year decor is on. */
+:root[data-season="newyear"] .home-card,
+:root[data-season="newyear"] .settings-card,
+:root[data-season="newyear"] .settings-tile,
+:root[data-season="newyear"] .settings-account,
+:root[data-season="newyear"] .promocodes-card,
+:root[data-season="newyear"] .devices-card,
+:root[data-season="newyear"] .referrals-card,
+:root[data-season="newyear"] .notif-card,
+:root[data-season="newyear"] .transfer-card,
+:root[data-season="newyear"] .display-scale-nav,
+:root[data-season="newyear"] .router-panel,
+:root[data-season="newyear"] .speed-history-card,
+:root[data-season="newyear"] .promocodes-discount-card {
+  position: relative;
+}
+
+:root[data-season="newyear"] .home-card::after,
+:root[data-season="newyear"] .settings-card::after,
+:root[data-season="newyear"] .settings-tile::after,
+:root[data-season="newyear"] .settings-account::after,
+:root[data-season="newyear"] .promocodes-card::after,
+:root[data-season="newyear"] .devices-card::after,
+:root[data-season="newyear"] .referrals-card::after,
+:root[data-season="newyear"] .notif-card::after,
+:root[data-season="newyear"] .transfer-card::after,
+:root[data-season="newyear"] .display-scale-nav::after,
+:root[data-season="newyear"] .router-panel::after,
+:root[data-season="newyear"] .speed-history-card::after,
+:root[data-season="newyear"] .promocodes-discount-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70px 52px at 0 0, rgba(220, 240, 255, 0.5), transparent 70%),
+    radial-gradient(ellipse 84px 58px at 100% 100%, rgba(220, 240, 255, 0.42), transparent 70%),
+    radial-gradient(ellipse 50px 40px at 100% 0, rgba(220, 240, 255, 0.3), transparent 70%);
+  box-shadow:
+    inset 0 0 0 1px rgba(200, 230, 255, 0.32),
+    inset 0 0 18px rgba(170, 215, 255, 0.16);
+}
+
+:root[data-season="newyear"][data-theme="light"] .home-card::after,
+:root[data-season="newyear"][data-theme="light"] .settings-card::after,
+:root[data-season="newyear"][data-theme="light"] .settings-tile::after,
+:root[data-season="newyear"][data-theme="light"] .settings-account::after,
+:root[data-season="newyear"][data-theme="light"] .promocodes-card::after,
+:root[data-season="newyear"][data-theme="light"] .devices-card::after,
+:root[data-season="newyear"][data-theme="light"] .referrals-card::after,
+:root[data-season="newyear"][data-theme="light"] .notif-card::after,
+:root[data-season="newyear"][data-theme="light"] .transfer-card::after,
+:root[data-season="newyear"][data-theme="light"] .display-scale-nav::after,
+:root[data-season="newyear"][data-theme="light"] .router-panel::after,
+:root[data-season="newyear"][data-theme="light"] .speed-history-card::after,
+:root[data-season="newyear"][data-theme="light"] .promocodes-discount-card::after {
+  background:
+    radial-gradient(ellipse 70px 52px at 0 0, rgba(150, 200, 240, 0.35), transparent 70%),
+    radial-gradient(ellipse 84px 58px at 100% 100%, rgba(150, 200, 240, 0.3), transparent 70%),
+    radial-gradient(ellipse 50px 40px at 100% 0, rgba(150, 200, 240, 0.22), transparent 70%);
+  box-shadow: inset 0 0 0 1px rgba(120, 180, 230, 0.4);
+}
+
+/* Each card frosts a little differently (the first of every four keeps the
+   pattern above). */
+:root[data-season="newyear"] .home-card:nth-child(4n + 2)::after,
+:root[data-season="newyear"] .settings-card:nth-child(4n + 2)::after,
+:root[data-season="newyear"] .settings-tile:nth-child(4n + 2)::after,
+:root[data-season="newyear"] .settings-account:nth-child(4n + 2)::after,
+:root[data-season="newyear"] .promocodes-card:nth-child(4n + 2)::after,
+:root[data-season="newyear"] .devices-card:nth-child(4n + 2)::after,
+:root[data-season="newyear"] .referrals-card:nth-child(4n + 2)::after,
+:root[data-season="newyear"] .notif-card:nth-child(4n + 2)::after,
+:root[data-season="newyear"] .transfer-card:nth-child(4n + 2)::after,
+:root[data-season="newyear"] .display-scale-nav:nth-child(4n + 2)::after,
+:root[data-season="newyear"] .router-panel:nth-child(4n + 2)::after,
+:root[data-season="newyear"] .speed-history-card:nth-child(4n + 2)::after,
+:root[data-season="newyear"] .promocodes-discount-card:nth-child(4n + 2)::after {
+  background:
+    radial-gradient(ellipse 80px 46px at 100% 0, rgba(220, 240, 255, 0.48), transparent 70%),
+    radial-gradient(ellipse 60px 50px at 0 100%, rgba(220, 240, 255, 0.4), transparent 70%),
+    radial-gradient(ellipse 36px 30px at 38% 0, rgba(220, 240, 255, 0.22), transparent 70%);
+}
+
+:root[data-season="newyear"][data-theme="light"] .home-card:nth-child(4n + 2)::after,
+:root[data-season="newyear"][data-theme="light"] .settings-card:nth-child(4n + 2)::after,
+:root[data-season="newyear"][data-theme="light"] .settings-tile:nth-child(4n + 2)::after,
+:root[data-season="newyear"][data-theme="light"] .settings-account:nth-child(4n + 2)::after,
+:root[data-season="newyear"][data-theme="light"] .promocodes-card:nth-child(4n + 2)::after,
+:root[data-season="newyear"][data-theme="light"] .devices-card:nth-child(4n + 2)::after,
+:root[data-season="newyear"][data-theme="light"] .referrals-card:nth-child(4n + 2)::after,
+:root[data-season="newyear"][data-theme="light"] .notif-card:nth-child(4n + 2)::after,
+:root[data-season="newyear"][data-theme="light"] .transfer-card:nth-child(4n + 2)::after,
+:root[data-season="newyear"][data-theme="light"] .display-scale-nav:nth-child(4n + 2)::after,
+:root[data-season="newyear"][data-theme="light"] .router-panel:nth-child(4n + 2)::after,
+:root[data-season="newyear"][data-theme="light"] .speed-history-card:nth-child(4n + 2)::after,
+:root[data-season="newyear"][data-theme="light"] .promocodes-discount-card:nth-child(4n + 2)::after {
+  background:
+    radial-gradient(ellipse 80px 46px at 100% 0, rgba(150, 200, 240, 0.34), transparent 70%),
+    radial-gradient(ellipse 60px 50px at 0 100%, rgba(150, 200, 240, 0.4), transparent 70%),
+    radial-gradient(ellipse 36px 30px at 38% 0, rgba(150, 200, 240, 0.22), transparent 70%);
+}
+
+:root[data-season="newyear"] .home-card:nth-child(4n + 3)::after,
+:root[data-season="newyear"] .settings-card:nth-child(4n + 3)::after,
+:root[data-season="newyear"] .settings-tile:nth-child(4n + 3)::after,
+:root[data-season="newyear"] .settings-account:nth-child(4n + 3)::after,
+:root[data-season="newyear"] .promocodes-card:nth-child(4n + 3)::after,
+:root[data-season="newyear"] .devices-card:nth-child(4n + 3)::after,
+:root[data-season="newyear"] .referrals-card:nth-child(4n + 3)::after,
+:root[data-season="newyear"] .notif-card:nth-child(4n + 3)::after,
+:root[data-season="newyear"] .transfer-card:nth-child(4n + 3)::after,
+:root[data-season="newyear"] .display-scale-nav:nth-child(4n + 3)::after,
+:root[data-season="newyear"] .router-panel:nth-child(4n + 3)::after,
+:root[data-season="newyear"] .speed-history-card:nth-child(4n + 3)::after,
+:root[data-season="newyear"] .promocodes-discount-card:nth-child(4n + 3)::after {
+  background:
+    radial-gradient(ellipse 96px 40px at 0 100%, rgba(220, 240, 255, 0.46), transparent 70%),
+    radial-gradient(ellipse 54px 44px at 100% 30%, rgba(220, 240, 255, 0.32), transparent 70%),
+    radial-gradient(ellipse 44px 36px at 0 0, rgba(220, 240, 255, 0.26), transparent 70%);
+}
+
+:root[data-season="newyear"][data-theme="light"] .home-card:nth-child(4n + 3)::after,
+:root[data-season="newyear"][data-theme="light"] .settings-card:nth-child(4n + 3)::after,
+:root[data-season="newyear"][data-theme="light"] .settings-tile:nth-child(4n + 3)::after,
+:root[data-season="newyear"][data-theme="light"] .settings-account:nth-child(4n + 3)::after,
+:root[data-season="newyear"][data-theme="light"] .promocodes-card:nth-child(4n + 3)::after,
+:root[data-season="newyear"][data-theme="light"] .devices-card:nth-child(4n + 3)::after,
+:root[data-season="newyear"][data-theme="light"] .referrals-card:nth-child(4n + 3)::after,
+:root[data-season="newyear"][data-theme="light"] .notif-card:nth-child(4n + 3)::after,
+:root[data-season="newyear"][data-theme="light"] .transfer-card:nth-child(4n + 3)::after,
+:root[data-season="newyear"][data-theme="light"] .display-scale-nav:nth-child(4n + 3)::after,
+:root[data-season="newyear"][data-theme="light"] .router-panel:nth-child(4n + 3)::after,
+:root[data-season="newyear"][data-theme="light"] .speed-history-card:nth-child(4n + 3)::after,
+:root[data-season="newyear"][data-theme="light"] .promocodes-discount-card:nth-child(4n + 3)::after {
+  background:
+    radial-gradient(ellipse 96px 40px at 0 100%, rgba(150, 200, 240, 0.33), transparent 70%),
+    radial-gradient(ellipse 54px 44px at 100% 30%, rgba(150, 200, 240, 0.32), transparent 70%),
+    radial-gradient(ellipse 44px 36px at 0 0, rgba(150, 200, 240, 0.26), transparent 70%);
+}
+
+:root[data-season="newyear"] .home-card:nth-child(4n + 4)::after,
+:root[data-season="newyear"] .settings-card:nth-child(4n + 4)::after,
+:root[data-season="newyear"] .settings-tile:nth-child(4n + 4)::after,
+:root[data-season="newyear"] .settings-account:nth-child(4n + 4)::after,
+:root[data-season="newyear"] .promocodes-card:nth-child(4n + 4)::after,
+:root[data-season="newyear"] .devices-card:nth-child(4n + 4)::after,
+:root[data-season="newyear"] .referrals-card:nth-child(4n + 4)::after,
+:root[data-season="newyear"] .notif-card:nth-child(4n + 4)::after,
+:root[data-season="newyear"] .transfer-card:nth-child(4n + 4)::after,
+:root[data-season="newyear"] .display-scale-nav:nth-child(4n + 4)::after,
+:root[data-season="newyear"] .router-panel:nth-child(4n + 4)::after,
+:root[data-season="newyear"] .speed-history-card:nth-child(4n + 4)::after,
+:root[data-season="newyear"] .promocodes-discount-card:nth-child(4n + 4)::after {
+  background:
+    radial-gradient(ellipse 64px 58px at 100% 100%, rgba(220, 240, 255, 0.5), transparent 70%),
+    radial-gradient(ellipse 70px 34px at 0 0, rgba(220, 240, 255, 0.38), transparent 70%),
+    radial-gradient(ellipse 40px 34px at 62% 100%, rgba(220, 240, 255, 0.22), transparent 70%);
+}
+
+:root[data-season="newyear"][data-theme="light"] .home-card:nth-child(4n + 4)::after,
+:root[data-season="newyear"][data-theme="light"] .settings-card:nth-child(4n + 4)::after,
+:root[data-season="newyear"][data-theme="light"] .settings-tile:nth-child(4n + 4)::after,
+:root[data-season="newyear"][data-theme="light"] .settings-account:nth-child(4n + 4)::after,
+:root[data-season="newyear"][data-theme="light"] .promocodes-card:nth-child(4n + 4)::after,
+:root[data-season="newyear"][data-theme="light"] .devices-card:nth-child(4n + 4)::after,
+:root[data-season="newyear"][data-theme="light"] .referrals-card:nth-child(4n + 4)::after,
+:root[data-season="newyear"][data-theme="light"] .notif-card:nth-child(4n + 4)::after,
+:root[data-season="newyear"][data-theme="light"] .transfer-card:nth-child(4n + 4)::after,
+:root[data-season="newyear"][data-theme="light"] .display-scale-nav:nth-child(4n + 4)::after,
+:root[data-season="newyear"][data-theme="light"] .router-panel:nth-child(4n + 4)::after,
+:root[data-season="newyear"][data-theme="light"] .speed-history-card:nth-child(4n + 4)::after,
+:root[data-season="newyear"][data-theme="light"] .promocodes-discount-card:nth-child(4n + 4)::after {
+  background:
+    radial-gradient(ellipse 64px 58px at 100% 100%, rgba(150, 200, 240, 0.35), transparent 70%),
+    radial-gradient(ellipse 70px 34px at 0 0, rgba(150, 200, 240, 0.38), transparent 70%),
+    radial-gradient(ellipse 40px 34px at 62% 100%, rgba(150, 200, 240, 0.22), transparent 70%);
+}
+

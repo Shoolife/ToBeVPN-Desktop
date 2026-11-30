@@ -90,6 +90,54 @@
   letter-spacing: -0.01em;
 }
 
+/* New Year: a string of lights over each name. Each picture shows its
+   name's letters at a known place (the name's letters span 527 of the
+   title picture's 582 px from x 28, and 558 of the partner picture's
+   618 px from x 30), so sized and shifted by the name's own width it
+   hangs on the letters as in the picture. */
+.home-topbar__title,
+.home-topbar__partner {
+  position: relative;
+}
+
+.home-topbar__garland {
+  position: absolute;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+  /* Lights up softly when the decor comes on, with the snow. */
+  animation: home-garland-in 1400ms ease both;
+}
+
+@keyframes home-garland-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.home-topbar__title .home-topbar__garland {
+  left: calc(-28 / 527 * 100%);
+  width: calc(582 / 527 * 100%);
+  top: -0.02em;
+}
+
+.home-topbar__partner .home-topbar__garland {
+  left: calc(-30 / 558 * 100%);
+  width: calc(618 / 558 * 100%);
+  top: -0.55em;
+}
+
+.home-topbar__garland--light {
+  display: none;
+}
+
+:root[data-theme="light"] .home-topbar__garland--dark {
+  display: none;
+}
+
+:root[data-theme="light"] .home-topbar__garland--light {
+  display: block;
+}
+
 .home-topbar__partner {
   font-size: 16px;
   font-weight: 500;
@@ -880,3 +928,50 @@
 .home-trial-dialog-overlay { will-change: opacity; }
 .home-trial-dialog { will-change: opacity, transform; }
 .home-payment-success { will-change: opacity, transform; }
+
+/* The New Year offer's tree, over its title. */
+.home-newyear-offer__tree {
+  font-size: 44px;
+  line-height: 1;
+  margin-bottom: 10px;
+}
+
+/* New Year: the countdown in the top bar, between the names and the bell. */
+.home-newyear-countdown {
+  /* In the middle of the space between the names and the bell as seen:
+     the bell's icon sits 9 px inside its 40 px button, so half of that
+     to the right. */
+  margin: 0 auto;
+  position: relative;
+  left: 5.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-family: inherit;
+  border: none;
+  cursor: pointer;
+  animation: home-garland-in 1400ms ease both;
+  transition: background 150ms ease;
+}
+
+.home-newyear-countdown:hover {
+  background: var(--surface-3, var(--surface-2));
+  filter: brightness(1.12);
+}
+
+.home-newyear-countdown__tree {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.home-newyear-countdown + .home-topbar__actions {
+  margin-left: 0;
+}

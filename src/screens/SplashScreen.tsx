@@ -9,6 +9,7 @@ import {
   type DesktopUpdateState,
 } from "../session/updateStore";
 import "./SplashScreen.css";
+import { useNewYearDecor } from "../session/season";
 import { mainWindowPresented } from "../session/windowPresentation";
 
 type StartupPhase = "checking" | "starting" | "failed" | "relaunching";
@@ -43,6 +44,20 @@ export default function SplashScreen({
     !browserPreview && getAutoUpdateEnabled() ? "checking" : "starting",
   );
   const [leaving, setLeaving] = useState(false);
+  // New Year: snow on the shield and snow falling round it.
+  const newYear = useNewYearDecor();
+  const snowRef = useRef<HTMLCanvasElement>(null);
+  // Held for a look (development): the whole splash plays again and again.
+  const [splashRound, setSplashRound] = useState(0);
+  useEffect(() => {
+    if (!SPLASH_HOLD) return;
+    const timer = window.setInterval(() => setSplashRound((round) => round + 1), 7000);
+    return () => window.clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    if (!newYear || !snowRef.current) return;
+    return runSplashSnow(snowRef.current);
+  }, [newYear, splashRound]);
   const [presented, setPresented] = useState(false);
 
   // Keep the entrance animation paused while the native window is hidden.
@@ -118,6 +133,8 @@ export default function SplashScreen({
         0,
         SPLASH_HOLD_MS - (performance.now() - startedAt),
       );
+      // Development: VITE_SPLASH_HOLD=1 keeps the splash up to look at.
+      if (SPLASH_HOLD) return;
       leaveTimer = window.setTimeout(() => {
         if (cancelled) return;
         setLeaving(true);
@@ -142,10 +159,11 @@ export default function SplashScreen({
   );
 
   return (
-    <div className={`splash-root ${wide ? "splash-root--wide" : ""} ${presented ? "" : "splash-root--waiting"} ${leaving ? "splash-root--leaving" : ""}`}>
+    <div key={splashRound} className={`splash-root ${newYear ? "splash-root--newyear" : ""} ${wide ? "splash-root--wide" : ""} ${presented ? "" : "splash-root--waiting"} ${leaving ? "splash-root--leaving" : ""}`}>
+      {newYear && <canvas ref={snowRef} className="splash-snow" aria-hidden="true" />}
       <div className="splash-content">
         <div className="splash-brand">
-        <div className="splash-shield-wrap">
+        <div className={`splash-shield-wrap ${newYear ? "splash-shield-wrap--globe" : ""}`}>
           <div className="splash-glow" />
           {/* The app icon's own shield and chevrons (assets/onboarding_logo.svg),
               framed so the shield keeps the same size in the 300px box. */}
@@ -179,6 +197,7 @@ export default function SplashScreen({
               d="M824.792 618.376c3.726.264 7.433.74 11.104 1.427 11.614 2.133 19.989 6.167 29.146 13.557 19.951 16.102 39.586 33.512 59.087 50.203l118.851 101.926 148.78 127.424c15.78 13.506 76.14 62.944 85.27 76.884a63.23 63.23 0 0 1 8.31 48.593c-2.57 11.13-9.11 22.97-17.44 30.65-24.71 22.76-51.58 44.87-77.11 66.73l-151.22 129.69-120.74 103.43c-16.468 14.11-47.033 42.33-63.987 52.77-45.527 23.33-96.587-10.76-93.643-61.13 1.973-33.75 33.521-53.64 57.303-73.94l64.424-55.15 241.873-207.19c-24.35-23.17-62.11-53.521-88.32-75.985L865.073 801.251l-52.177-44.493c-22.363-18.954-47.921-35.776-51.561-67.076a61.88 61.88 0 0 1 13.329-46.088c13.53-17.028 29.239-22.964 50.128-25.218"
             />
           </svg>
+          {newYear && <SnowGlobe />}
         </div>
 
           <div className="splash-text">
@@ -455,3 +474,202 @@ function formatMegabytes(bytes: number): string {
 const SPLASH_HOLD_MS = 3200;
 const SPLASH_EXIT_MS = 600;
 const STARTUP_FAILURE_HOLD_MS = 1800;
+
+/**
+ * New Year: snow falling over the startup screen, light and slow, behind the
+ * shield and the text; a few flakes larger and nearer.
+ */
+function runSplashSnow(canvas: HTMLCanvasElement): () => void {
+  const c = canvas.getContext("2d");
+  if (!c) return () => {};
+  let width = 0;
+  let height = 0;
+  const ratio = window.devicePixelRatio || 1;
+  const resize = () => {
+    const r = canvas.getBoundingClientRect();
+    width = r.width;
+    height = r.height;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+  };
+  resize();
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
+  const flakes = Array.from({ length: 70 }, () => {
+    const near = Math.random() < 0.25;
+    return {
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: near ? 1.8 + Math.random() * 1.6 : 0.7 + Math.random() * 1.1,
+      v: near ? 26 + Math.random() * 18 : 12 + Math.random() * 12,
+      sway: Math.random() * Math.PI * 2,
+      a: near ? 0.75 : 0.35 + Math.random() * 0.3,
+    };
+  });
+  let last = performance.now();
+  let frame = 0;
+  const step = (now: number) => {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    c.setTransform(ratio, 0, 0, ratio, 0, 0);
+    c.clearRect(0, 0, width, height);
+    for (const f of flakes) {
+      f.sway += dt * 0.9;
+      f.y += f.v * dt;
+      f.x += Math.sin(f.sway) * 8 * dt;
+      if (f.y > height + 4) {
+        f.y = -4;
+        f.x = Math.random() * width;
+      }
+      c.globalAlpha = f.a;
+      c.fillStyle = "#ffffff";
+      c.beginPath();
+      c.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+    frame = requestAnimationFrame(step);
+  };
+  frame = requestAnimationFrame(step);
+  return () => {
+    cancelAnimationFrame(frame);
+    observer.disconnect();
+  };
+}
+
+/**
+ * New Year: the shield inside a snow globe. A glass sphere with its
+ * reflections over the shield, a red base with a gold band, a little snow
+ * lying at the bottom inside, and snow swirling round in the glass: shaken
+ * up as the splash appears, then slowly settling, and drifting on gently.
+ */
+const SPLASH_HOLD = import.meta.env.DEV && import.meta.env.VITE_SPLASH_HOLD === "1";
+
+function SnowGlobe() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    if (!canvasRef.current) return;
+    return runGlobeSnow(canvasRef.current);
+  }, []);
+  return (
+    <div className="snow-globe" aria-hidden="true">
+      <canvas ref={canvasRef} className="snow-globe__snow" />
+      <svg className="snow-globe__glass" viewBox="0 0 300 360">
+        <defs>
+          <radialGradient id="globeGlass" cx="0.38" cy="0.32" r="0.75">
+            <stop offset="0" stopColor="#ffffff" stopOpacity="0.10" />
+            <stop offset="0.6" stopColor="#bfe6ff" stopOpacity="0.04" />
+            <stop offset="0.92" stopColor="#9fd6ff" stopOpacity="0.16" />
+            <stop offset="1" stopColor="#d8f0ff" stopOpacity="0.45" />
+          </radialGradient>
+          <linearGradient id="globeBase" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#e2434f" />
+            <stop offset="0.55" stopColor="#b3162a" />
+            <stop offset="1" stopColor="#6e0b17" />
+          </linearGradient>
+          <linearGradient id="globeGold" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#a8781c" />
+            <stop offset="0.35" stopColor="#ffe08a" />
+            <stop offset="0.6" stopColor="#f2c14e" />
+            <stop offset="1" stopColor="#8a6114" />
+          </linearGradient>
+          <linearGradient id="globeSnowMound" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#ffffff" />
+            <stop offset="1" stopColor="#c9d8ea" />
+          </linearGradient>
+          <clipPath id="globeInside">
+            <circle cx="150" cy="140" r="124" />
+          </clipPath>
+        </defs>
+        {/* Snow lying at the bottom inside. */}
+        <g clipPath="url(#globeInside)">
+          <path d="M20 236 Q70 214 120 222 Q150 228 180 220 Q236 210 280 234 L280 280 L20 280 Z" fill="url(#globeSnowMound)" />
+        </g>
+        {/* The glass: tint, rim, reflections. */}
+        <circle cx="150" cy="140" r="126" fill="url(#globeGlass)" />
+        <circle cx="150" cy="140" r="126" fill="none" stroke="rgba(220, 242, 255, 0.55)" strokeWidth="2" />
+        <path d="M58 92 A104 104 0 0 1 120 32" fill="none" stroke="rgba(255,255,255,0.65)" strokeWidth="9" strokeLinecap="round" />
+        <path d="M50 122 A104 104 0 0 1 54 106" fill="none" stroke="rgba(255,255,255,0.5)" strokeWidth="7" strokeLinecap="round" />
+        <path d="M236 200 A104 104 0 0 1 206 232" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="5" strokeLinecap="round" />
+        <ellipse cx="96" cy="62" rx="9" ry="5" transform="rotate(-40 96 62)" fill="rgba(255,255,255,0.85)" />
+        {/* The base. */}
+        <ellipse cx="150" cy="340" rx="112" ry="10" fill="rgba(0,0,0,0.4)" />
+        <path d="M66 258 L234 258 L262 336 Q150 348 38 336 Z" fill="url(#globeBase)" />
+        <path d="M66 258 Q150 270 234 258" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="2" />
+        <path d="M58 282 Q150 294 242 282 L246 294 Q150 306 54 294 Z" fill="url(#globeGold)" />
+        <path d="M44 322 Q150 334 256 322 L262 336 Q150 348 38 336 Z" fill="url(#globeGold)" opacity="0.9" />
+        <ellipse cx="150" cy="258" rx="84" ry="9" fill="#7d0d1a" />
+        <ellipse cx="150" cy="257" rx="80" ry="7" fill="#f6f1e8" opacity="0.9" />
+      </svg>
+    </div>
+  );
+}
+
+/** The snow inside the globe (its own coordinates: 300 by 360, the glass a
+ *  circle of radius 124 round (150, 140)). */
+function runGlobeSnow(canvas: HTMLCanvasElement): () => void {
+  const c = canvas.getContext("2d");
+  if (!c) return () => {};
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.round(300 * ratio);
+  canvas.height = Math.round(360 * ratio);
+  const CX = 150;
+  const CY = 140;
+  const R = 118;
+  const FLOOR = 226;
+  const inside = (x: number, y: number) => (x - CX) ** 2 + (y - CY) ** 2 < R * R && y < FLOOR;
+  const flakes = Array.from({ length: 90 }, () => {
+    const a = Math.random() * Math.PI * 2;
+    const d = Math.sqrt(Math.random()) * R * 0.9;
+    return {
+      x: CX + Math.cos(a) * d,
+      y: CY + Math.sin(a) * d,
+      r: 0.8 + Math.random() * 1.9,
+      fall: 6 + Math.random() * 10,
+      phase: Math.random() * Math.PI * 2,
+      a: 0.55 + Math.random() * 0.45,
+    };
+  });
+  const start = performance.now();
+  let last = start;
+  let frame = 0;
+  const step = (now: number) => {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const t = (now - start) / 1000;
+    // Shaken as it appears: a swirl that dies away over a few seconds.
+    const swirl = 90 * Math.exp(-t * 0.7);
+    c.setTransform(ratio, 0, 0, ratio, 0, 0);
+    c.clearRect(0, 0, 300, 360);
+    c.save();
+    c.beginPath();
+    c.arc(CX, CY, R + 4, 0, Math.PI * 2);
+    c.clip();
+    for (const f of flakes) {
+      const dx = f.x - CX;
+      const dy = f.y - CY;
+      const d = Math.hypot(dx, dy) || 1;
+      f.phase += dt * 1.3;
+      // Round the globe (tangential), lifted by the swirl, sinking slowly.
+      f.x += ((-dy / d) * swirl + Math.sin(f.phase) * 4) * dt;
+      f.y += ((dx / d) * swirl + f.fall * (1 - Math.min(1, swirl / 60)) - swirl * 0.15) * dt;
+      if (!inside(f.x, f.y)) {
+        // Settled or out at the glass: in again from the top part.
+        const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
+        const dd = Math.random() * R * 0.85;
+        f.x = CX + Math.cos(a) * dd;
+        f.y = CY + Math.sin(a) * dd;
+      }
+      c.globalAlpha = f.a;
+      c.fillStyle = "#ffffff";
+      c.beginPath();
+      c.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.restore();
+    c.globalAlpha = 1;
+    frame = requestAnimationFrame(step);
+  };
+  frame = requestAnimationFrame(step);
+  return () => cancelAnimationFrame(frame);
+}

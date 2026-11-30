@@ -13,6 +13,7 @@ import { isBrowserPreviewRuntime } from "./session/browserPreview";
 import { startTrafficLimitNotifications } from "./session/notifications";
 import { updateSession } from "./session/store";
 import { applyTheme, type ThemeMode } from "./session/theme";
+import { startSeason } from "./session/season";
 import { saveLang } from "./i18n";
 import {
   initializeDiagnostics,
@@ -53,6 +54,7 @@ const compareServersPreview =
   searchParams?.get("compare") === "1";
 const adminPreview = browserPreview ? searchParams?.get("admin") !== "0" : false;
 applyTheme(previewTheme ?? undefined);
+startSeason();
 if (requestedLanguage === "ru" || requestedLanguage === "en") {
   saveLang(requestedLanguage);
 }

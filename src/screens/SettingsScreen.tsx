@@ -1,4 +1,15 @@
+import furHatUrl from "../assets/newyear/furhat.webp";
 import { isPauseAtHomeEnabled, setPauseAtHomeEnabled } from "../session/homePause";
+import {
+  inNewYearWindow,
+  isNewYearDecorEnabledByUser,
+  newYearButtonWear,
+  newYearPartEnabled,
+  setNewYearButtonWear,
+  setNewYearPartEnabled,
+  setNewYearDecorEnabled,
+  useNewYearDecor,
+} from "../session/season";
 import { openExternalUrl } from "../session/externalLinks";
 import { ROUTER_SECTION_AVAILABLE } from "../session/router";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
@@ -304,6 +315,16 @@ export default function SettingsScreen({
     }, 700);
   };
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => getSavedTheme());
+  const [newYearDecorEnabled, setNewYearDecorEnabledState] = useState(isNewYearDecorEnabledByUser);
+  const [buttonWear, setButtonWear] = useState(newYearButtonWear);
+  const [newYearParts, setNewYearParts] = useState(() => ({
+    snow: newYearPartEnabled("snow"),
+    logo: newYearPartEnabled("logo"),
+    outfit: newYearPartEnabled("outfit"),
+  }));
+  const newYearDecorActive = useNewYearDecor();
+  // The switch shows in the holidays, or while the decor is on by the server.
+  const newYearDecorRelevant = inNewYearWindow() || newYearDecorActive;
   const [pendingLang, setPendingLang] = useState<Lang | null>(null);
   const [languageDialogClosing, setLanguageDialogClosing] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
@@ -1281,6 +1302,84 @@ export default function SettingsScreen({
               </div>
             </div>
 
+            {/* New Year decor: only while the holidays (or the server) can
+                turn it on; off removes snow, garland and countdown. */}
+            {newYearDecorRelevant && (
+              <div className="settings-card">
+                <button
+                  type="button"
+                  className="display-text-style-row"
+                  onClick={() => {
+                    const next = !newYearDecorEnabled;
+                    setNewYearDecorEnabled(next);
+                    setNewYearDecorEnabledState(next);
+                  }}
+                >
+                  <span className="display-text-style-row__copy">
+                    <span>{t("newyear_decor_title")}</span>
+                    <small>{t("newyear_decor_description")}</small>
+                  </span>
+                  <span
+                    className={`settings-switch ${newYearDecorEnabled ? "settings-switch--on" : ""}`}
+                    role="switch"
+                    aria-checked={newYearDecorEnabled}
+                  >
+                    <span className="settings-switch__thumb" />
+                  </span>
+                </button>
+                {newYearDecorEnabled &&
+                  (["snow", "logo", "outfit"] as const).map((part) => (
+                    <button
+                      key={part}
+                      type="button"
+                      className="display-text-style-row newyear-part"
+                      onClick={() => {
+                        const next = !newYearParts[part];
+                        setNewYearPartEnabled(part, next);
+                        setNewYearParts((current) => ({ ...current, [part]: next }));
+                      }}
+                    >
+                      <span className="display-text-style-row__copy">
+                        <span>{t(`newyear_part_${part}`)}</span>
+                        <small>{t(`newyear_part_${part}_description`)}</small>
+                      </span>
+                      <span
+                        className={`settings-switch ${newYearParts[part] ? "settings-switch--on" : ""}`}
+                        role="switch"
+                        aria-checked={newYearParts[part]}
+                      >
+                        <span className="settings-switch__thumb" />
+                      </span>
+                    </button>
+                  ))}
+                {newYearDecorEnabled && newYearParts.outfit && (
+                  <div className="newyear-wear">
+                    <span className="newyear-wear__title">{t("newyear_wear_title")}</span>
+                    <div className="settings-chips">
+                      {(["scarf", "hat", "furhat"] as const).map((option) => (
+                        <button
+                          key={option}
+                          type="button"
+                          className={`settings-chip ${buttonWear === option ? "settings-chip--active" : ""}`}
+                          onClick={() => {
+                            setNewYearButtonWear(option);
+                            setButtonWear(option);
+                          }}
+                        >
+                          <span className="chip-flag">{{ scarf: "🧣", hat: "🧶", furhat: "🎅" }[option]}</span>
+                          {t(
+                            ({ scarf: "newyear_wear_scarf", hat: "newyear_wear_hat", furhat: "newyear_wear_furhat" } as const)[
+                              option
+                            ],
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Android-style navigation card: scale controls live on their
                 own screen so normal personalization scrolling can never
                 change the native window size. */}
@@ -1975,7 +2074,7 @@ export default function SettingsScreen({
             <div className="about-header">
               <button
                 type="button"
-                className="about-logo-button"
+                className={`about-logo-button ${newYearDecorActive ? "about-logo-button--hat" : ""}`}
                 onPointerDown={startDiagnosticHold}
                 onPointerUp={clearDiagnosticHold}
                 onPointerCancel={clearDiagnosticHold}
@@ -1983,6 +2082,10 @@ export default function SettingsScreen({
                 aria-label="ToBeVPN"
               >
                 <img src={brandLogo} alt="" className="about-logo" draggable={false} />
+                {newYearDecorActive && (
+                  // New Year: the logo in a Santa hat.
+                  <img src={furHatUrl} alt="" className="about-logo-hat" draggable={false} />
+                )}
               </button>
               <div className="about-name">ToBeVPN</div>
               <div className="about-slogan">{t("about_slogan")}</div>

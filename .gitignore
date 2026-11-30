@@ -32,3 +32,6 @@ fdgdfg.txt
 
 # Written by the release build: the runetfreedom release of the bundled geosite.dat.
 public/routing/geosite-version.txt
+
+# Snow simulation build output (scripts/build-snow.sh copies the .wasm to src/snow)
+snow/target/

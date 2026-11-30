@@ -1,0 +1,31 @@
+/* Snow over the Home screen (Snowfall.tsx). The back canvas lies under the
+   content, so far flakes pass behind the cards; the front one, with the
+   nearer flakes and the drifts, over it. Neither takes clicks. */
+.snowfall {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  animation: snowfall-in 1200ms ease both;
+  will-change: opacity;
+}
+
+.snowfall--back { z-index: 0; }
+.snowfall--front { z-index: 5; }
+
+/* The content and the title bar above the back canvas. */
+:root[data-season="newyear"] .home-topbar,
+:root[data-season="newyear"] .home-content {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes snowfall-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowfall { display: none; }
+}

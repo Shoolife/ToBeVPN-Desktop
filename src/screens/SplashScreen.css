@@ -499,3 +499,104 @@
     animation-delay: 0ms;
   }
 }
+
+/* New Year: snow falling over the screen and a cap of snow on the shield
+   that settles on it as the shield comes in. */
+.splash-snow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  animation: splash-snow-in 1200ms ease both;
+}
+
+@keyframes splash-snow-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.splash-root--newyear .splash-content {
+  position: relative;
+  z-index: 1;
+}
+
+.splash-root--waiting .snow-globe,
+.splash-root--waiting .splash-snow {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-snow { display: none; }
+  .snow-globe { animation: none; }
+}
+
+/* New Year: the shield in a snow globe (SplashScreen.tsx, SnowGlobe). The
+   shield shrinks a little to sit in the glass; the globe's base stands
+   below it. */
+.splash-shield-wrap--globe .splash-shield {
+  /* Separate from the entrance animation's transform. */
+  scale: 0.8;
+  translate: 0 -40px;
+}
+
+.splash-shield-wrap--globe .splash-glow {
+  opacity: 0.6;
+}
+
+.splash-shield-wrap--globe {
+  margin-bottom: 60px;
+}
+
+.snow-globe {
+  position: absolute;
+  left: 0;
+  top: -10px;
+  width: 100%;
+  aspect-ratio: 300 / 360;
+  pointer-events: none;
+}
+
+/* The globe and the shield in it are shaken together (the whole thing
+   rocks on its base), and the shield, standing in the snow, lags a little
+   behind and sways on after it. Separate properties from the shield's own
+   entrance, so they add up. */
+.splash-shield-wrap--globe {
+  transform-origin: 50% 118%;
+  animation: snow-globe-in 900ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.splash-shield-wrap--globe .splash-shield {
+  transform-origin: 50% 85%;
+  /* Its own entrance, plus the sway in the shaken globe. */
+  animation:
+    splash-shield-scale 1100ms cubic-bezier(0.4, 0, 0.2, 1) forwards,
+    splash-shield-fade 800ms cubic-bezier(0.4, 0, 0.2, 1) forwards,
+    splash-shield-sway 1500ms ease-out 150ms both;
+}
+
+@keyframes splash-shield-sway {
+  0% { rotate: 0deg; }
+  25% { rotate: 5deg; }
+  45% { rotate: -4deg; }
+  65% { rotate: 2.5deg; }
+  82% { rotate: -1deg; }
+  100% { rotate: 0deg; }
+}
+
+/* It comes in with a little shake, as if just picked up and set down. */
+@keyframes snow-globe-in {
+  0% { opacity: 0; transform: scale(0.9) rotate(0deg); }
+  35% { opacity: 1; transform: scale(1.02) rotate(-4deg); }
+  55% { transform: scale(1) rotate(3deg); }
+  75% { transform: rotate(-1.5deg); }
+  100% { opacity: 1; transform: rotate(0deg); }
+}
+
+.snow-globe__snow,
+.snow-globe__glass {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}

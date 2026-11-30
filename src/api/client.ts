@@ -31,6 +31,7 @@ import type {
   PanelResponse,
   PanelUserDto,
   PromocodeActivateRequestDto,
+  RemoteConfigDto,
   PromocodeActivationResultDto,
   PromocodeHistoryDto,
   PurchasePlansDto,
@@ -151,6 +152,7 @@ function diagnosticApiRoute(path: string): string {
     ["api/user/promocodes/activate", "promocode-activate"],
     ["api/user/promocodes", "promocodes"],
     ["api/user/avatar", "avatar"],
+    ["api/config", "config"],
     ["api/tv/pair/create", "tv-pair-create"],
     ["api/tv/pair/status", "tv-pair-status"],
     ["api/panel/user-by-telegram", "panel-user"],
@@ -999,6 +1001,12 @@ export function setReferrer(
     method: "POST",
     body: JSON.stringify(req),
   });
+}
+
+// --- Remote config ---
+
+export function getRemoteConfig(): Promise<ApiResponse<RemoteConfigDto>> {
+  return request("api/config", { method: "GET" });
 }
 
 // --- Promocodes ---

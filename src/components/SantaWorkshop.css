@@ -1,0 +1,109 @@
+/* Santa's workshop (SantaWorkshop.tsx). */
+.santa-workshop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.santa-workshop__scene {
+  width: 100%;
+  max-width: 340px;
+  aspect-ratio: 340 / 180;
+  display: block;
+  border-radius: 14px;
+  margin-bottom: 6px;
+}
+
+.santa-workshop__title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.santa-workshop__progress {
+  width: 100%;
+  max-width: 300px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.santa-workshop__progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #d7263d, #ffb000);
+  transition: width 600ms ease;
+}
+
+.santa-workshop__ready {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.santa-workshop__text {
+  font-size: 14px;
+  color: var(--text-muted);
+  line-height: 1.4;
+  max-width: 320px;
+}
+
+.santa-workshop__countdown {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.santa-workshop__clock {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+
+/* The note about the thief at the window. */
+.santa-workshop__thief {
+  display: flex;
+  margin-bottom: 2px;
+  gap: 8px;
+  align-items: flex-start;
+  text-align: left;
+  /* As wide as the scene above it. */
+  width: 100%;
+  max-width: 340px;
+  box-sizing: border-box;
+  margin-top: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(76, 175, 80, 0.1);
+  border: 1px solid rgba(76, 175, 80, 0.22);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+/* The thief note unfolds smoothly (the rest moves down with it). Its
+   height is set from the measured note (SantaWorkshop.tsx). */
+.santa-workshop__thief-reveal {
+  width: 100%;
+  max-width: 340px;
+  overflow: hidden;
+  opacity: 0;
+  /* Folding away: the note fades first, then the room closes. */
+  transition: opacity 280ms ease, height 520ms cubic-bezier(0.4, 0, 0.2, 1) 220ms;
+  will-change: height, opacity;
+}
+
+.santa-workshop__thief-reveal--open {
+  opacity: 1;
+  /* Unfolding: first the room opens, then the note fades in. */
+  transition: height 520ms cubic-bezier(0.4, 0, 0.2, 1), opacity 380ms ease 320ms;
+}

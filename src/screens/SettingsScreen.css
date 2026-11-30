@@ -2422,3 +2422,64 @@
 .dialog-overlay { will-change: opacity; }
 .dialog { will-change: opacity, transform; }
 .faq-item__a { will-change: opacity, transform; }
+
+
+/* New Year decor: what the power button wears. */
+.newyear-wear {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.newyear-wear__title {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* The decor's parts, each with its own switch, under the main one. */
+.newyear-part {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border, rgba(255, 255, 255, 0.06));
+}
+
+
+
+/* New Year: the About logo in a Santa hat, tilted on its top right. */
+.about-logo-hat {
+  position: absolute;
+  /* Tilted on the shield's top right, as on the splash (the brim on
+     the corner, the tip hanging down the side). */
+  left: 30%;
+  top: -16%;
+  width: 84%;
+  height: auto;
+  /* On the logo, not behind it: its brim covers the shield's corner. */
+  z-index: 2;
+  pointer-events: none;
+  transform: rotate(8deg) translateZ(0);
+  /* Its own layer, so the shadow is not redrawn (and does not flicker)
+     while the logo button animates. */
+  will-change: transform;
+  filter: drop-shadow(-1px 4px 4px rgba(0, 0, 0, 0.5));
+}
+
+/* Room above the logo for the hat (it would be cut off at the top). */
+.about-logo-button--hat {
+  margin-top: 26px;
+}
+
+/* The outfit choice: chips on one line each, wrapping to the next row when
+   the card is narrow (they used to squeeze and break their text). */
+.newyear-wear .settings-chips {
+  flex-wrap: wrap;
+}
+
+.newyear-wear .settings-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  padding: 0 14px;
+}

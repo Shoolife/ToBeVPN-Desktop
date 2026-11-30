@@ -1,3 +1,7 @@
+import garlandPartnerLightUrl from "../assets/newyear/garland-light-partner.webp";
+import garlandTitleLightUrl from "../assets/newyear/garland-light-title.webp";
+import garlandPartnerUrl from "../assets/newyear/garland-partner.webp";
+import garlandTitleUrl from "../assets/newyear/garland-title.webp";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { openExternalUrl } from "../session/externalLinks";
 import { exit } from "@tauri-apps/plugin-process";
@@ -48,6 +52,18 @@ import {
 } from "../session/subscriptionReminderSnooze";
 import type { SelectedServer } from "../App";
 import "./HomeScreen.css";
+import Snowfall from "../components/Snowfall";
+import {
+  acceptNewYearOffer,
+  daysToNewYear,
+  markNewYearOfferAnswered,
+  nextNewYear,
+  newYearOfferDue,
+  newYearPartEnabled,
+  useNewYearDecor,
+} from "../session/season";
+import { saveTheme } from "../session/theme";
+import SantaWorkshop from "../components/SantaWorkshop";
 import { useRouterProtection } from "../session/useRouterProtection";
 import MaterialIcon from "../components/MaterialIcon";
 import { dismissPaymentSuccess, usePaymentSuccessVisible } from "../session/notifications";
@@ -289,6 +305,21 @@ function canUseSelectedServerFallback(server: SelectedServer | null): server is 
 
 let blockDialogShownThisSession = false;
 
+
+/**
+ * New Year: a string of lights draped over a name in the top bar, cut from
+ * a picture of exactly this line (so only for the Meow VPN partner). Laid
+ * over the name and sized to it; one picture for each theme, CSS shows the
+ * one that fits.
+ */
+function Garland({ dark, light }: { dark: string; light: string }) {
+  return (
+    <>
+      <img className="home-topbar__garland home-topbar__garland--dark" src={dark} alt="" aria-hidden="true" draggable={false} />
+      <img className="home-topbar__garland home-topbar__garland--light" src={light} alt="" aria-hidden="true" draggable={false} />
+    </>
+  );
+}
 export default function HomeScreen({
   onLogout: _onLogout,
   onSettings,
@@ -321,7 +352,21 @@ export default function HomeScreen({
   browserPreview?: boolean;
   onServerChange: (server: SelectedServer) => void;
 }) {
+  const newYearDecor = useNewYearDecor();
+  const newYearGarland = newYearDecor && newYearPartEnabled("logo") && t("app_partner") === "× Meow VPN";
+  const homeRootRef = useRef<HTMLDivElement>(null);
   const session = useSession();
+  // From 00:00 on 1 December (local time) a paid user is offered the New
+  // Year mood once a season; checked every minute so it also appears when
+  // the app was left open over midnight.
+  const [newYearOffer, setNewYearOffer] = useState(() => newYearOfferDue(session.userPlan));
+  const [santaWorkshop, setSantaWorkshop] = useState(false);
+  useEffect(() => {
+    const check = () => setNewYearOffer(newYearOfferDue(session.userPlan));
+    check();
+    const timer = window.setInterval(check, 60_000);
+    return () => window.clearInterval(timer);
+  }, [session.userPlan]);
   const subscriptionUsageBlocked = useSyncExternalStore(
     subscribeSubscriptionUsageBlocked,
     getSubscriptionUsageBlocked,
@@ -640,13 +685,21 @@ export default function HomeScreen({
   const paymentSuccessVisible = usePaymentSuccessVisible();
 
   return (
-    <div className="home-root">
+    <div className="home-root" ref={homeRootRef}>
+      {newYearDecor && (newYearPartEnabled("snow") || newYearPartEnabled("outfit")) && <Snowfall hostRef={homeRootRef} />}
       {paymentSuccessVisible && <PaymentSuccessBanner onDismiss={dismissPaymentSuccess} />}
       <div className="home-topbar">
         <div className="home-topbar__brand">
-          <span className="home-topbar__title">ToBeVPN</span>
-          <span className="home-topbar__partner">{t("app_partner")}</span>
+          <span className="home-topbar__title">
+            ToBeVPN
+            {newYearGarland && <Garland dark={garlandTitleUrl} light={garlandTitleLightUrl} />}
+          </span>
+          <span className="home-topbar__partner">
+            {t("app_partner")}
+            {newYearGarland && <Garland dark={garlandPartnerUrl} light={garlandPartnerLightUrl} />}
+          </span>
         </div>
+{newYearDecor && <NewYearCountdown onOpen={() => setSantaWorkshop(true)} />}
 <div className="home-topbar__actions">
           <button
             className="home-topbar__btn home-topbar__bell"
@@ -955,9 +1008,104 @@ export default function HomeScreen({
         </HomeOverlayDialog>
       )}
 
+      {santaWorkshop && (
+        <HomeOverlayDialog centered onDismiss={() => setSantaWorkshop(false)}>
+          {(requestClose) => (<>
+            <SantaWorkshop />
+            <div className="home-trial-dialog__actions home-trial-dialog__actions--centered">
+              <button className="home-trial-dialog__btn home-trial-dialog__btn--primary" onClick={() => requestClose()}>
+                {t("santa_workshop_close")}
+              </button>
+            </div>
+          </>)}
+        </HomeOverlayDialog>
+      )}
+
+      {newYearOffer && !updateRequired && (
+        <HomeOverlayDialog
+          centered
+          onDismiss={() => {
+            markNewYearOfferAnswered();
+            setNewYearOffer(false);
+          }}
+        >
+          {(requestClose) => (<>
+            <span className="home-newyear-offer__tree" aria-hidden="true">🎄</span>
+            <div className="home-trial-dialog__title">{tf("newyear_offer_title", daysPhrase(daysToNewYear()))}</div>
+            <div className="home-trial-dialog__text">{t("newyear_offer_text")}</div>
+            <div className="home-trial-dialog__actions home-trial-dialog__actions--centered">
+              <button className="home-trial-dialog__btn home-trial-dialog__btn--secondary" onClick={() => requestClose()}>
+                {t("newyear_offer_later")}
+              </button>
+              <button
+                className="home-trial-dialog__btn home-trial-dialog__btn--primary"
+                onClick={() =>
+                  requestClose(() => {
+                    saveTheme("dark");
+                    acceptNewYearOffer();
+                    setNewYearOffer(false);
+                    // Start again, so the New Year begins with its own
+                    // splash (the snow globe) and goes on into the decor.
+                    window.location.reload();
+                  })
+                }
+              >
+                {t("newyear_offer_accept")}
+              </button>
+            </div>
+          </>)}
+        </HomeOverlayDialog>
+      )}
+
       {updateRequired && <UpdateRequiredDialog />}
     </div>
   );
+}
+
+/**
+ * New Year: the countdown in the top bar, between the names and the bell:
+ * days left (counting today) through December, the hours, minutes and
+ * seconds on the last day; gone once the New Year has come.
+ */
+function NewYearCountdown({ onOpen }: { onOpen: () => void }) {
+  const [now, setNow] = useState(() => new Date());
+  const left = nextNewYear(now).getTime() - now.getTime();
+  const lastDay = left <= 86_400_000;
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), lastDay ? 1000 : 30_000);
+    return () => window.clearInterval(timer);
+  }, [lastDay]);
+  if (now.getMonth() !== 11 && left > 32 * 86_400_000) return null;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const seconds = Math.max(0, Math.floor(left / 1000));
+  const label = lastDay
+    ? `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor((seconds % 3600) / 60))}:${pad(seconds % 60)}`
+    : daysCount(daysToNewYear(now));
+  return (
+    <button type="button" className="home-newyear-countdown" onClick={onOpen}>
+      <span className="home-newyear-countdown__tree" aria-hidden="true">🎄</span>
+      <span className="home-newyear-countdown__value">{label}</span>
+    </button>
+  );
+}
+
+/** "31 день" / "31 days". */
+function daysCount(days: number): string {
+  if (getSavedLang() !== "ru") return days === 1 ? "1 day" : `${days} days`;
+  const tens = days % 100;
+  const ones = days % 10;
+  const word = tens >= 11 && tens <= 14 ? "дней" : ones === 1 ? "день" : ones >= 2 && ones <= 4 ? "дня" : "дней";
+  return `${days} ${word}`;
+}
+
+/** "осталось 31 день" / "31 days", with the right Russian plural. */
+function daysPhrase(days: number): string {
+  if (getSavedLang() !== "ru") return days === 1 ? "1 day" : `${days} days`;
+  const tens = days % 100;
+  const ones = days % 10;
+  const word = tens >= 11 && tens <= 14 ? "дней" : ones === 1 ? "день" : ones >= 2 && ones <= 4 ? "дня" : "дней";
+  const left = ones === 1 && tens !== 11 ? "остался" : "осталось";
+  return `${left} ${days} ${word}`;
 }
 
 function HomeOverlayDialog({
