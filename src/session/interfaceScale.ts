@@ -10,9 +10,11 @@ export const FONT_SCALE_STEP = 0.1;
 export const FONT_SCALE_DEFAULT = 1;
 
 export const DESIGN_WINDOW_WIDTH = 494;
-// 782 + the 34px titlebar = 816 design px, 734 px on screen at the default
-// scale (x0.9); tauri.conf.json opens the window at that size.
-export const DESIGN_WINDOW_HEIGHT = 782;
+// 799 + the 34px titlebar = 833 design px, 750 px on screen at the default
+// scale (x0.9); tauri.conf.json opens the window at that size. (782 until
+// 1.1.6: a little taller, so Home keeps the subscription card in view with
+// the New Year hat lowering the power button.)
+export const DESIGN_WINDOW_HEIGHT = 799;
 
 // The desktop frame paints its own titlebar inside the window, above the
 // content (see .app--desktop-frame .app__content in App.css). Without this the

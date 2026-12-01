@@ -298,6 +298,11 @@
   gap: 16px;
 }
 
+/* New Year: room above the button for its hat (it rose over the top bar). */
+.home-connect-area--hat {
+  padding-top: 76px;
+}
+
 .home-power {
   width: 180px;
   height: 180px;

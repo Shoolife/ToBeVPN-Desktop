@@ -63,6 +63,7 @@ import {
   newYearPartEnabled,
   useNewYearDecor,
   useNewYearParts,
+  newYearButtonWear,
 } from "../session/season";
 import { saveTheme } from "../session/theme";
 import SantaWorkshop from "../components/SantaWorkshop";
@@ -741,7 +742,11 @@ export default function HomeScreen({
       )}
 
       <ScrollEdgeAffordance className="home-content">
-        <div className="home-connect-area">
+        {/* A hat on the button rises well above it: the button comes lower,
+            so the hat does not cover the top bar (the scarf needs no room). */}
+        <div
+          className={`home-connect-area ${newYearDecor && newYearPartEnabled("outfit") && newYearButtonWear() !== "scarf" ? "home-connect-area--hat" : ""}`}
+        >
           <button
             className={`home-power ${connected ? "home-power--on" : ""} ${activating ? "home-power--connecting" : ""} ${disconnecting ? "home-power--disconnecting" : ""} ${subscriptionUsageBlocked ? "home-power--blocked" : ""}`}
             onClick={subscriptionUsageBlocked ? () => setShowBlockedDialog(true) : handleToggle}
