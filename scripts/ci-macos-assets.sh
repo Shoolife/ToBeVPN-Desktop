@@ -140,8 +140,18 @@ append_plain_domain_list \
   ru-available-only-inside.txt public/routing/ru-services.txt
 
 
+# Whether this runner can start a binary built for $TRIPLE: its own
+# architecture, or Intel through Rosetta on Apple Silicon (an Apple Silicon
+# build made on an Intel runner cannot be started there).
+can_run_target() {
+  local host
+  host="$(uname -m | sed 's/arm64/aarch64/')-apple-darwin"
+  [ "$TRIPLE" = "$host" ] && return 0
+  [ "$TRIPLE" = x86_64-apple-darwin ] && arch -x86_64 /usr/bin/true 2>/dev/null
+}
+
 # An Intel Xray runs on an Apple Silicon runner only through Rosetta.
-if [ "$TRIPLE" = aarch64-apple-darwin ] || arch -x86_64 /usr/bin/true 2>/dev/null; then
+if can_run_target; then
   XRAY_LOCATION_ASSET=src-tauri/bin \
     "src-tauri/bin/xray-${TRIPLE}" run -test -config scripts/xray-routing-assets-test.json
 else
@@ -155,7 +165,7 @@ echo "${TUN2SOCKS_SHA256}  tun2socks.zip" | shasum -a 256 -c -
 unzip -o tun2socks.zip -d tun2socks-extracted
 cp "tun2socks-extracted/${TUN2SOCKS_ASSET}" "src-tauri/bin/tun2socks-${TRIPLE}"
 chmod +x "src-tauri/bin/tun2socks-${TRIPLE}"
-if [ "$TRIPLE" = aarch64-apple-darwin ] || arch -x86_64 /usr/bin/true 2>/dev/null; then
+if can_run_target; then
   "src-tauri/bin/tun2socks-${TRIPLE}" --version
 fi
 

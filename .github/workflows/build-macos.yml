@@ -22,7 +22,9 @@ jobs:
           - arch: arm64
             label: Apple Silicon
             triple: aarch64-apple-darwin
-            runner: macos-15
+            # Built on an Intel Mac too: GitHub's Apple Silicon runners gave
+            # no machine for hours (1.1.6); Rust cross-compiles it there.
+            runner: macos-15-intel
           # A real Intel Mac: the Intel build is built and started natively,
           # not through Rosetta.
           - arch: x64
@@ -60,7 +62,7 @@ jobs:
 
       - name: Check Rust core
         # Once, on the runner's own architecture.
-        if: matrix.arch == 'arm64'
+        if: matrix.arch == 'x64'
         working-directory: src-tauri
         run: |
           cargo clippy --locked --all-targets -- -D warnings
@@ -69,7 +71,7 @@ jobs:
       - name: Tunnel test (automatic routing)
         # The VPN path on a real Mac: helper, tun2socks, routes, DNS and
         # Xray's routing rules, with Russian sites leaving directly.
-        if: matrix.arch == 'arm64'
+        if: matrix.arch == 'x64'
         continue-on-error: true
         run: bash scripts/ci-macos-tunnel-test.sh
 
@@ -94,6 +96,8 @@ jobs:
           VITE_FALLBACK_SUBS_DOMAIN: ${{ secrets.FALLBACK_SUBS_DOMAIN || 'https://example.invalid/' }}
 
       - name: Start the app once
+        # Only the build this (Intel) runner can start.
+        if: matrix.arch == 'x64'
         # The runner has a logged-in desktop: the app is started from the
         # built bundle, left for 20 s, then its window is captured. The Intel
         # build runs through Rosetta, when the runner has it.
