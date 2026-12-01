@@ -13,6 +13,12 @@ trap 'rm -rf "$STAGE"' EXIT
 
 cp -R "$APP" "$STAGE/ToBeVPN.app"
 ln -s /Applications "$STAGE/Applications"
+# osacompile looks the app up by its id (com.tobevpn.desktop): Launch
+# Services must know the bundle, which it does only once it has been opened
+# on this Mac. An Apple Silicon build made on an Intel runner is never
+# opened, so the bundle is registered here first.
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+"$LSREGISTER" -f "$STAGE/ToBeVPN.app" || true
 osacompile -o "$STAGE/Удалить ToBeVPN.app" "$HERE/macos-uninstaller.applescript"
 # The app's icon on the uninstaller, so it is recognisable in the window.
 cp "$APP/Contents/Resources/icon.icns" "$STAGE/Удалить ToBeVPN.app/Contents/Resources/applet.icns"
