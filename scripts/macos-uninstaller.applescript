@@ -27,10 +27,13 @@ on run
 		return
 	end try
 
-	-- The app first, so it does not reconnect or rewrite its files.
+	-- The app first, so it does not reconnect or rewrite its files. Its id
+	-- in a variable: looked up when this runs, not when it is compiled (the
+	-- build Mac need not know the app).
+	set appId to "com.tobevpn.desktop"
 	try
-		if application id "com.tobevpn.desktop" is running then
-			tell application id "com.tobevpn.desktop" to quit
+		if application id appId is running then
+			tell application id appId to quit
 			delay 2
 		end if
 	end try
