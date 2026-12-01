@@ -71,6 +71,9 @@ function createClient({ fetch, expired = false, fallback = FALLBACK }) {
     "../session/diagnostics": {
       recordDiagnosticEvent: (...event) => diagnostics.push(event),
     },
+    "../session/serverTime": {
+      learnServerTime: () => {},
+    },
     "../session/store": {
       getSession: () => session,
       getSessionGeneration: () => 1,
