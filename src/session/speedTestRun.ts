@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { t } from "../i18n";
+import { speedTestSaved } from "./achievements";
 import { recordDiagnosticEvent } from "./diagnostics";
+import { isNewYearDecorActive } from "./season";
 import {
   addSpeedTestHistoryEntry,
   cancelSpeedTest,
@@ -85,13 +87,15 @@ export async function startSpeedTestRun(viaVpn: boolean, viaRouter = false): Pro
       download: result.downloadMbps,
       error: null,
     });
-    addSpeedTestHistoryEntry({
+    const tests = addSpeedTestHistoryEntry({
       timestampMillis: Date.now(),
       downloadMbps: result.downloadMbps,
       pingMs: result.pingMs,
       viaVpn,
       viaRouter: !viaVpn && viaRouter,
     });
+    // New Year: 10 tests in the history, "Speed demon".
+    speedTestSaved(tests, isNewYearDecorActive());
     recordDiagnosticEvent(
       "SpeedTest",
       `Manual speed test completed; provider=${result.provider}, ping_ms=${result.pingMs}, ` +

@@ -420,11 +420,7 @@
     box-shadow 180ms ease;
 }
 
-.about-logo-button:hover::before {
-  opacity: 0.55;
-  transform: scale(0.96);
-}
-
+/* No highlight under the pointer (only the press shows). */
 .about-logo-button:active {
   transform: scale(0.93);
 }
@@ -1682,15 +1678,17 @@
   font-size: 16px;
   font-weight: 600;
   text-align: left;
-  cursor: pointer;
+  /* Only its switch turns it: the rest of the row takes no clicks (a click
+     on the switch still reaches the row's handler). */
+  cursor: default;
+  pointer-events: none;
 }
 
-.display-text-style-row:hover {
-  background: color-mix(in srgb, var(--text) 4%, transparent);
-}
+/* No highlight under the pointer: the switch itself shows the state. */
 
 .display-text-style-row .settings-switch {
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 .display-text-style-row__copy {
@@ -2112,6 +2110,11 @@
 
 
 /* Personalization -> Server list view (admins) */
+.display-scale-nav__icon--newyear {
+  background: color-mix(in srgb, #58b6ff 18%, transparent);
+  color: #58b6ff;
+}
+
 .display-scale-nav__icon--servers {
   background: color-mix(in srgb, #26a69a 18%, transparent);
   color: #26a69a;
@@ -2426,7 +2429,7 @@
 
 /* New Year decor: what the power button wears. */
 .newyear-wear {
-  margin-top: 12px;
+  margin-top: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -2438,10 +2441,15 @@
 }
 
 /* The decor's parts, each with its own switch, under the main one. */
+/* Rows part by a line with the same room above it as below it: the row's
+   own padding on both sides. */
 .newyear-part {
-  margin-top: 10px;
-  padding-top: 10px;
   border-top: 1px solid var(--border, rgba(255, 255, 255, 0.06));
+}
+
+/* The first in its block (Snow) has nothing above it to part from. */
+.newyear-part:first-child {
+  border-top: none;
 }
 
 
@@ -2451,13 +2459,16 @@
   position: absolute;
   /* Tilted on the shield's top right, as on the splash (the brim on
      the corner, the tip hanging down the side). */
-  left: 30%;
-  top: -16%;
-  width: 84%;
+  left: 25.5%;
+  top: -22%;
+  width: 94%;
   height: auto;
   /* On the logo, not behind it: its brim covers the shield's corner. */
   z-index: 2;
-  pointer-events: none;
+  /* It can be pulled off (a hand puts it back). */
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
   transform: rotate(8deg) translateZ(0);
   /* Its own layer, so the shadow is not redrawn (and does not flicker)
      while the logo button animates. */
@@ -2465,9 +2476,54 @@
   filter: drop-shadow(-1px 4px 4px rgba(0, 0, 0, 0.5));
 }
 
+/* Light theme: a lighter, tighter shadow, so it does not read as a grey
+   halo round the hat on the white page. */
+:root[data-theme="light"] .about-logo-hat {
+  filter: drop-shadow(-1px 3px 2px rgba(0, 0, 0, 0.22));
+}
+
+/* The logo with the hat beside its button (pressing the hat does not press
+   the logo), the hand behind both. */
+.about-logo-wrap {
+  position: relative;
+  width: 128px;
+  height: 128px;
+}
+
+.about-logo-wrap .about-logo-button {
+  z-index: 1;
+}
+
+.about-logo-hat:active {
+  cursor: grabbing;
+}
+
 /* Room above the logo for the hat (it would be cut off at the top). */
-.about-logo-button--hat {
-  margin-top: 26px;
+.about-logo-wrap--hat {
+  margin-top: 35px;
+}
+
+/* Santa's hand: behind the logo, so it comes out from behind it. */
+.about-hat-hand {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* The hat achievement's badge: the hat itself. */
+.achievements-hat-badge {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  object-fit: contain;
+}
+
+.achievements-hat-badge--small {
+  width: 38px;
+  height: 38px;
 }
 
 /* The outfit choice: chips on one line each, wrapping to the next row when
@@ -2482,4 +2538,278 @@
   gap: 6px;
   white-space: nowrap;
   padding: 0 14px;
+}
+
+/* The achievements' badge in the account card's corner (SettingsScreen,
+   AccountAchievements), and their list: in the brand's colours (the
+   shield's gradient), as the section icons use their accent. */
+.settings-account__achievements {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 3;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.achievements-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, rgba(0, 222, 172, 0.18), rgba(15, 162, 237, 0.18));
+  color: #00deac;
+}
+
+.achievements-mark--large {
+  width: 84px;
+  height: 84px;
+  border-radius: 18px;
+}
+
+.settings-account__achievements-count {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  min-width: 14px;
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #00deac, #0fa2ed);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+}
+
+.dialog--achievements {
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.achievements-header__mark {
+  margin-bottom: 12px;
+}
+
+.achievements-header__count {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.achievements-list {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 0 4px;
+}
+
+.achievements-list__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  box-shadow: inset 0 0 0 1px rgba(0, 222, 172, 0.45);
+  text-align: left;
+}
+
+.achievements-list__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.achievements-list__title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.achievements-list__text {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-muted);
+}
+
+.achievements-list__date {
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #00c9a0;
+  background: linear-gradient(135deg, rgba(0, 222, 172, 0.18), rgba(15, 162, 237, 0.18));
+}
+
+/* Closed by a cross in the corner. */
+.dialog--achievements {
+  position: relative;
+}
+
+.achievements-x {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.achievements-x:hover {
+  color: var(--text);
+}
+
+/* Santa in the header: a button (he winks when tapped). */
+.achievements-header__mark {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Light theme: the neon teal reads poorly on white: a deeper teal, fainter fills. */
+:root[data-theme="light"] .achievements-mark {
+  background: linear-gradient(135deg, rgba(0, 168, 132, 0.12), rgba(11, 132, 198, 0.12));
+  color: #00a884;
+}
+
+:root[data-theme="light"] .achievements-list__item {
+  box-shadow: inset 0 0 0 1px rgba(0, 168, 132, 0.4);
+}
+
+:root[data-theme="light"] .achievements-list__date {
+  color: #00a884;
+  background: linear-gradient(135deg, rgba(0, 168, 132, 0.12), rgba(11, 132, 198, 0.12));
+}
+
+:root[data-theme="light"] .settings-account__achievements-count {
+  background: linear-gradient(135deg, #00a884, #0b84c6);
+}
+
+/* The New Year achievements' mark: quiet, as the section icons use their
+   accent: a red snowflake on a faint red. */
+.achievements-mark {
+  /* A white snowflake on a muted gold (denser on the light theme, for the
+     white flake to show). */
+  /* A clean bright gold, an icy light blue snowflake (both themes). */
+  background: linear-gradient(135deg, #f7d26a, #e5a823);
+  color: #9ed6ff;
+}
+
+:root[data-theme="light"] .achievements-mark {
+  /* A clean bright gold (a flat muted one read brown on white). */
+  background: linear-gradient(135deg, #f7d26a, #e5a823);
+  color: #9ed6ff;
+}
+
+/* The date it was earned: in the same gold, readable on both themes. */
+.achievements-list__date,
+:root[data-theme="light"] .achievements-list__date {
+  background: rgba(229, 168, 35, 0.18);
+  color: #f7d26a;
+}
+
+:root[data-theme="light"] .achievements-list__date {
+  background: rgba(229, 168, 35, 0.16);
+  color: #8a5a00;
+}
+
+/* Santa's face on its own: no tile behind it. */
+.achievements-mark,
+:root[data-theme="light"] .achievements-mark {
+  background: none;
+  border-radius: 0;
+}
+
+/* Santa turns a full circle (after his wink). */
+.achievements-header__santa {
+  display: inline-flex;
+  perspective: 400px;
+}
+
+.achievements-header__santa--turning .achievements-mark {
+  animation: achievements-santa-turn 700ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes achievements-santa-turn {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* An achievement just found unfolds into the list. */
+.achievements-list__item--fresh {
+  animation: achievements-item-in 500ms ease both;
+}
+
+@keyframes achievements-item-in {
+  from { opacity: 0; max-height: 0; padding-top: 0; padding-bottom: 0; margin-top: -10px; }
+  to { opacity: 1; max-height: 140px; }
+}
+
+
+/* Just the date, small, in the card's top right corner. */
+.achievements-list__copy {
+  flex: 1;
+}
+
+/* (Only in the list: the card sliding in at the top keeps its own place.) */
+.achievements-list .achievements-list__item {
+  position: relative;
+}
+
+.achievements-list .achievements-list__title {
+  padding-right: 44px;
+}
+
+.achievements-list__date,
+:root[data-theme="light"] .achievements-list__date {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  margin-top: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+/* Each achievement's badge in one 40 px slot (the text then starts at one
+   line); a larger badge (Santa) overflows it evenly. */
+.achievements-list__badge {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.achievements-list__badge > * {
+  flex: none;
 }

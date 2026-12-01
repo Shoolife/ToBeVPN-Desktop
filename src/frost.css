@@ -1,0 +1,575 @@
+/*
+ * New Year: frost on the app's blocks and windows, as on a frozen window
+ * (the phone's same 20 patterns: soft blooms in from the edges and corners
+ * with a sprinkle of crystals). Under each block's content, never over its
+ * text; white on the light theme; a thin icy rim. A block wears a pattern by
+ * its place in its list; server rows by their name (data-frost). Off on its
+ * own in Settings → New Year decor.
+ */
+:root[data-season="newyear"][data-newyear-frost="on"] .home-card,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-card,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-tile,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-account,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-card,
+:root[data-season="newyear"][data-newyear-frost="on"] .devices-card,
+:root[data-season="newyear"][data-newyear-frost="on"] .referrals-card,
+:root[data-season="newyear"][data-newyear-frost="on"] .notif-card,
+:root[data-season="newyear"][data-newyear-frost="on"] .transfer-card,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-nav,
+:root[data-season="newyear"][data-newyear-frost="on"] .router-panel,
+:root[data-season="newyear"][data-newyear-frost="on"] .speed-history-card,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-discount-card,
+:root[data-season="newyear"][data-newyear-frost="on"] .server-item,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-group,
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements {
+  position: relative;
+  isolation: isolate;
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"] .home-card::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-card::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-tile::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-account::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-card::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .devices-card::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .referrals-card::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .notif-card::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .transfer-card::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-nav::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .router-panel::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .speed-history-card::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-discount-card::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .server-item::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-group::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background-color: rgba(220, 240, 255, 1);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-image: url("./assets/newyear/frost/frost_00.webp");
+  mask-image: url("./assets/newyear/frost/frost_00.webp");
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"] .home-card,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-card,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-tile,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-account,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-card,
+:root[data-season="newyear"][data-newyear-frost="on"] .devices-card,
+:root[data-season="newyear"][data-newyear-frost="on"] .referrals-card,
+:root[data-season="newyear"][data-newyear-frost="on"] .notif-card,
+:root[data-season="newyear"][data-newyear-frost="on"] .transfer-card,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-nav,
+:root[data-season="newyear"][data-newyear-frost="on"] .router-panel,
+:root[data-season="newyear"][data-newyear-frost="on"] .speed-history-card,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-discount-card,
+:root[data-season="newyear"][data-newyear-frost="on"] .server-item,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-group,
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements {
+  box-shadow: inset 0 0 0 1px rgba(200, 230, 255, 0.32);
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .home-card::after,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .settings-card::after,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .settings-tile::after,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .settings-account::after,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .promocodes-card::after,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .devices-card::after,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .referrals-card::after,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .notif-card::after,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .transfer-card::after,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .display-scale-nav::after,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .router-panel::after,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .speed-history-card::after,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .promocodes-discount-card::after,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .server-item::after,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .display-scale-group::after,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .home-trial-dialog::after,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .dialog--achievements::after {
+  background-color: rgba(255, 255, 255, 0.95);
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .home-card,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .settings-card,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .settings-tile,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .settings-account,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .promocodes-card,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .devices-card,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .referrals-card,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .notif-card,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .transfer-card,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .display-scale-nav,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .router-panel,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .speed-history-card,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .promocodes-discount-card,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .server-item,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .display-scale-group,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .home-trial-dialog,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .dialog--achievements {
+  box-shadow: inset 0 0 0 1px rgba(150, 190, 232, 0.55);
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"] .home-card:nth-child(20n + 1)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-card:nth-child(20n + 1)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-tile:nth-child(20n + 1)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-account:nth-child(20n + 1)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-card:nth-child(20n + 1)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .devices-card:nth-child(20n + 1)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .referrals-card:nth-child(20n + 1)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .notif-card:nth-child(20n + 1)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .transfer-card:nth-child(20n + 1)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-nav:nth-child(20n + 1)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .router-panel:nth-child(20n + 1)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .speed-history-card:nth-child(20n + 1)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-discount-card:nth-child(20n + 1)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .server-item:nth-child(20n + 1)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-group:nth-child(20n + 1)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog:nth-child(20n + 1)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements:nth-child(20n + 1)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] [data-frost="0"]::after {
+  -webkit-mask-image: url("./assets/newyear/frost/frost_00.webp");
+  mask-image: url("./assets/newyear/frost/frost_00.webp");
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"] .home-card:nth-child(20n + 2)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-card:nth-child(20n + 2)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-tile:nth-child(20n + 2)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-account:nth-child(20n + 2)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-card:nth-child(20n + 2)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .devices-card:nth-child(20n + 2)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .referrals-card:nth-child(20n + 2)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .notif-card:nth-child(20n + 2)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .transfer-card:nth-child(20n + 2)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-nav:nth-child(20n + 2)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .router-panel:nth-child(20n + 2)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .speed-history-card:nth-child(20n + 2)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-discount-card:nth-child(20n + 2)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .server-item:nth-child(20n + 2)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-group:nth-child(20n + 2)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog:nth-child(20n + 2)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements:nth-child(20n + 2)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] [data-frost="1"]::after {
+  -webkit-mask-image: url("./assets/newyear/frost/frost_01.webp");
+  mask-image: url("./assets/newyear/frost/frost_01.webp");
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"] .home-card:nth-child(20n + 3)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-card:nth-child(20n + 3)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-tile:nth-child(20n + 3)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-account:nth-child(20n + 3)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-card:nth-child(20n + 3)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .devices-card:nth-child(20n + 3)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .referrals-card:nth-child(20n + 3)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .notif-card:nth-child(20n + 3)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .transfer-card:nth-child(20n + 3)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-nav:nth-child(20n + 3)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .router-panel:nth-child(20n + 3)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .speed-history-card:nth-child(20n + 3)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-discount-card:nth-child(20n + 3)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .server-item:nth-child(20n + 3)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-group:nth-child(20n + 3)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog:nth-child(20n + 3)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements:nth-child(20n + 3)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] [data-frost="2"]::after {
+  -webkit-mask-image: url("./assets/newyear/frost/frost_02.webp");
+  mask-image: url("./assets/newyear/frost/frost_02.webp");
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"] .home-card:nth-child(20n + 4)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-card:nth-child(20n + 4)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-tile:nth-child(20n + 4)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-account:nth-child(20n + 4)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-card:nth-child(20n + 4)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .devices-card:nth-child(20n + 4)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .referrals-card:nth-child(20n + 4)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .notif-card:nth-child(20n + 4)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .transfer-card:nth-child(20n + 4)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-nav:nth-child(20n + 4)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .router-panel:nth-child(20n + 4)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .speed-history-card:nth-child(20n + 4)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-discount-card:nth-child(20n + 4)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .server-item:nth-child(20n + 4)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-group:nth-child(20n + 4)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog:nth-child(20n + 4)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements:nth-child(20n + 4)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] [data-frost="3"]::after {
+  -webkit-mask-image: url("./assets/newyear/frost/frost_03.webp");
+  mask-image: url("./assets/newyear/frost/frost_03.webp");
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"] .home-card:nth-child(20n + 5)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-card:nth-child(20n + 5)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-tile:nth-child(20n + 5)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-account:nth-child(20n + 5)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-card:nth-child(20n + 5)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .devices-card:nth-child(20n + 5)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .referrals-card:nth-child(20n + 5)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .notif-card:nth-child(20n + 5)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .transfer-card:nth-child(20n + 5)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-nav:nth-child(20n + 5)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .router-panel:nth-child(20n + 5)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .speed-history-card:nth-child(20n + 5)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-discount-card:nth-child(20n + 5)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .server-item:nth-child(20n + 5)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-group:nth-child(20n + 5)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog:nth-child(20n + 5)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements:nth-child(20n + 5)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] [data-frost="4"]::after {
+  -webkit-mask-image: url("./assets/newyear/frost/frost_04.webp");
+  mask-image: url("./assets/newyear/frost/frost_04.webp");
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"] .home-card:nth-child(20n + 6)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-card:nth-child(20n + 6)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-tile:nth-child(20n + 6)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-account:nth-child(20n + 6)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-card:nth-child(20n + 6)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .devices-card:nth-child(20n + 6)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .referrals-card:nth-child(20n + 6)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .notif-card:nth-child(20n + 6)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .transfer-card:nth-child(20n + 6)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-nav:nth-child(20n + 6)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .router-panel:nth-child(20n + 6)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .speed-history-card:nth-child(20n + 6)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-discount-card:nth-child(20n + 6)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .server-item:nth-child(20n + 6)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-group:nth-child(20n + 6)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog:nth-child(20n + 6)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements:nth-child(20n + 6)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] [data-frost="5"]::after {
+  -webkit-mask-image: url("./assets/newyear/frost/frost_05.webp");
+  mask-image: url("./assets/newyear/frost/frost_05.webp");
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"] .home-card:nth-child(20n + 7)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-card:nth-child(20n + 7)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-tile:nth-child(20n + 7)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-account:nth-child(20n + 7)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-card:nth-child(20n + 7)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .devices-card:nth-child(20n + 7)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .referrals-card:nth-child(20n + 7)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .notif-card:nth-child(20n + 7)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .transfer-card:nth-child(20n + 7)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-nav:nth-child(20n + 7)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .router-panel:nth-child(20n + 7)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .speed-history-card:nth-child(20n + 7)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-discount-card:nth-child(20n + 7)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .server-item:nth-child(20n + 7)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-group:nth-child(20n + 7)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog:nth-child(20n + 7)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements:nth-child(20n + 7)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] [data-frost="6"]::after {
+  -webkit-mask-image: url("./assets/newyear/frost/frost_06.webp");
+  mask-image: url("./assets/newyear/frost/frost_06.webp");
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"] .home-card:nth-child(20n + 8)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-card:nth-child(20n + 8)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-tile:nth-child(20n + 8)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-account:nth-child(20n + 8)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-card:nth-child(20n + 8)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .devices-card:nth-child(20n + 8)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .referrals-card:nth-child(20n + 8)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .notif-card:nth-child(20n + 8)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .transfer-card:nth-child(20n + 8)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-nav:nth-child(20n + 8)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .router-panel:nth-child(20n + 8)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .speed-history-card:nth-child(20n + 8)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-discount-card:nth-child(20n + 8)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .server-item:nth-child(20n + 8)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-group:nth-child(20n + 8)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog:nth-child(20n + 8)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements:nth-child(20n + 8)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] [data-frost="7"]::after {
+  -webkit-mask-image: url("./assets/newyear/frost/frost_07.webp");
+  mask-image: url("./assets/newyear/frost/frost_07.webp");
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"] .home-card:nth-child(20n + 9)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-card:nth-child(20n + 9)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-tile:nth-child(20n + 9)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-account:nth-child(20n + 9)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-card:nth-child(20n + 9)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .devices-card:nth-child(20n + 9)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .referrals-card:nth-child(20n + 9)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .notif-card:nth-child(20n + 9)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .transfer-card:nth-child(20n + 9)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-nav:nth-child(20n + 9)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .router-panel:nth-child(20n + 9)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .speed-history-card:nth-child(20n + 9)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-discount-card:nth-child(20n + 9)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .server-item:nth-child(20n + 9)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-group:nth-child(20n + 9)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog:nth-child(20n + 9)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements:nth-child(20n + 9)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] [data-frost="8"]::after {
+  -webkit-mask-image: url("./assets/newyear/frost/frost_08.webp");
+  mask-image: url("./assets/newyear/frost/frost_08.webp");
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"] .home-card:nth-child(20n + 10)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-card:nth-child(20n + 10)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-tile:nth-child(20n + 10)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-account:nth-child(20n + 10)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-card:nth-child(20n + 10)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .devices-card:nth-child(20n + 10)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .referrals-card:nth-child(20n + 10)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .notif-card:nth-child(20n + 10)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .transfer-card:nth-child(20n + 10)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-nav:nth-child(20n + 10)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .router-panel:nth-child(20n + 10)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .speed-history-card:nth-child(20n + 10)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-discount-card:nth-child(20n + 10)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .server-item:nth-child(20n + 10)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-group:nth-child(20n + 10)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog:nth-child(20n + 10)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements:nth-child(20n + 10)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] [data-frost="9"]::after {
+  -webkit-mask-image: url("./assets/newyear/frost/frost_09.webp");
+  mask-image: url("./assets/newyear/frost/frost_09.webp");
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"] .home-card:nth-child(20n + 11)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-card:nth-child(20n + 11)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-tile:nth-child(20n + 11)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-account:nth-child(20n + 11)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-card:nth-child(20n + 11)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .devices-card:nth-child(20n + 11)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .referrals-card:nth-child(20n + 11)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .notif-card:nth-child(20n + 11)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .transfer-card:nth-child(20n + 11)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-nav:nth-child(20n + 11)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .router-panel:nth-child(20n + 11)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .speed-history-card:nth-child(20n + 11)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-discount-card:nth-child(20n + 11)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .server-item:nth-child(20n + 11)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-group:nth-child(20n + 11)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog:nth-child(20n + 11)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements:nth-child(20n + 11)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] [data-frost="10"]::after {
+  -webkit-mask-image: url("./assets/newyear/frost/frost_10.webp");
+  mask-image: url("./assets/newyear/frost/frost_10.webp");
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"] .home-card:nth-child(20n + 12)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-card:nth-child(20n + 12)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-tile:nth-child(20n + 12)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-account:nth-child(20n + 12)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-card:nth-child(20n + 12)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .devices-card:nth-child(20n + 12)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .referrals-card:nth-child(20n + 12)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .notif-card:nth-child(20n + 12)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .transfer-card:nth-child(20n + 12)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-nav:nth-child(20n + 12)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .router-panel:nth-child(20n + 12)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .speed-history-card:nth-child(20n + 12)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-discount-card:nth-child(20n + 12)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .server-item:nth-child(20n + 12)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-group:nth-child(20n + 12)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog:nth-child(20n + 12)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements:nth-child(20n + 12)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] [data-frost="11"]::after {
+  -webkit-mask-image: url("./assets/newyear/frost/frost_11.webp");
+  mask-image: url("./assets/newyear/frost/frost_11.webp");
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"] .home-card:nth-child(20n + 13)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-card:nth-child(20n + 13)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-tile:nth-child(20n + 13)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-account:nth-child(20n + 13)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-card:nth-child(20n + 13)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .devices-card:nth-child(20n + 13)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .referrals-card:nth-child(20n + 13)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .notif-card:nth-child(20n + 13)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .transfer-card:nth-child(20n + 13)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-nav:nth-child(20n + 13)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .router-panel:nth-child(20n + 13)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .speed-history-card:nth-child(20n + 13)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-discount-card:nth-child(20n + 13)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .server-item:nth-child(20n + 13)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-group:nth-child(20n + 13)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog:nth-child(20n + 13)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements:nth-child(20n + 13)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] [data-frost="12"]::after {
+  -webkit-mask-image: url("./assets/newyear/frost/frost_12.webp");
+  mask-image: url("./assets/newyear/frost/frost_12.webp");
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"] .home-card:nth-child(20n + 14)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-card:nth-child(20n + 14)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-tile:nth-child(20n + 14)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-account:nth-child(20n + 14)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-card:nth-child(20n + 14)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .devices-card:nth-child(20n + 14)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .referrals-card:nth-child(20n + 14)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .notif-card:nth-child(20n + 14)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .transfer-card:nth-child(20n + 14)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-nav:nth-child(20n + 14)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .router-panel:nth-child(20n + 14)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .speed-history-card:nth-child(20n + 14)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-discount-card:nth-child(20n + 14)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .server-item:nth-child(20n + 14)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-group:nth-child(20n + 14)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog:nth-child(20n + 14)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements:nth-child(20n + 14)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] [data-frost="13"]::after {
+  -webkit-mask-image: url("./assets/newyear/frost/frost_13.webp");
+  mask-image: url("./assets/newyear/frost/frost_13.webp");
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"] .home-card:nth-child(20n + 15)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-card:nth-child(20n + 15)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-tile:nth-child(20n + 15)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-account:nth-child(20n + 15)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-card:nth-child(20n + 15)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .devices-card:nth-child(20n + 15)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .referrals-card:nth-child(20n + 15)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .notif-card:nth-child(20n + 15)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .transfer-card:nth-child(20n + 15)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-nav:nth-child(20n + 15)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .router-panel:nth-child(20n + 15)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .speed-history-card:nth-child(20n + 15)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-discount-card:nth-child(20n + 15)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .server-item:nth-child(20n + 15)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-group:nth-child(20n + 15)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog:nth-child(20n + 15)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements:nth-child(20n + 15)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] [data-frost="14"]::after {
+  -webkit-mask-image: url("./assets/newyear/frost/frost_14.webp");
+  mask-image: url("./assets/newyear/frost/frost_14.webp");
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"] .home-card:nth-child(20n + 16)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-card:nth-child(20n + 16)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-tile:nth-child(20n + 16)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-account:nth-child(20n + 16)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-card:nth-child(20n + 16)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .devices-card:nth-child(20n + 16)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .referrals-card:nth-child(20n + 16)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .notif-card:nth-child(20n + 16)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .transfer-card:nth-child(20n + 16)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-nav:nth-child(20n + 16)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .router-panel:nth-child(20n + 16)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .speed-history-card:nth-child(20n + 16)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-discount-card:nth-child(20n + 16)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .server-item:nth-child(20n + 16)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-group:nth-child(20n + 16)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog:nth-child(20n + 16)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements:nth-child(20n + 16)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] [data-frost="15"]::after {
+  -webkit-mask-image: url("./assets/newyear/frost/frost_15.webp");
+  mask-image: url("./assets/newyear/frost/frost_15.webp");
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"] .home-card:nth-child(20n + 17)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-card:nth-child(20n + 17)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-tile:nth-child(20n + 17)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-account:nth-child(20n + 17)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-card:nth-child(20n + 17)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .devices-card:nth-child(20n + 17)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .referrals-card:nth-child(20n + 17)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .notif-card:nth-child(20n + 17)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .transfer-card:nth-child(20n + 17)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-nav:nth-child(20n + 17)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .router-panel:nth-child(20n + 17)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .speed-history-card:nth-child(20n + 17)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-discount-card:nth-child(20n + 17)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .server-item:nth-child(20n + 17)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-group:nth-child(20n + 17)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog:nth-child(20n + 17)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements:nth-child(20n + 17)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] [data-frost="16"]::after {
+  -webkit-mask-image: url("./assets/newyear/frost/frost_16.webp");
+  mask-image: url("./assets/newyear/frost/frost_16.webp");
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"] .home-card:nth-child(20n + 18)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-card:nth-child(20n + 18)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-tile:nth-child(20n + 18)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-account:nth-child(20n + 18)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-card:nth-child(20n + 18)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .devices-card:nth-child(20n + 18)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .referrals-card:nth-child(20n + 18)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .notif-card:nth-child(20n + 18)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .transfer-card:nth-child(20n + 18)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-nav:nth-child(20n + 18)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .router-panel:nth-child(20n + 18)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .speed-history-card:nth-child(20n + 18)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-discount-card:nth-child(20n + 18)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .server-item:nth-child(20n + 18)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-group:nth-child(20n + 18)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog:nth-child(20n + 18)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements:nth-child(20n + 18)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] [data-frost="17"]::after {
+  -webkit-mask-image: url("./assets/newyear/frost/frost_17.webp");
+  mask-image: url("./assets/newyear/frost/frost_17.webp");
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"] .home-card:nth-child(20n + 19)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-card:nth-child(20n + 19)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-tile:nth-child(20n + 19)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-account:nth-child(20n + 19)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-card:nth-child(20n + 19)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .devices-card:nth-child(20n + 19)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .referrals-card:nth-child(20n + 19)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .notif-card:nth-child(20n + 19)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .transfer-card:nth-child(20n + 19)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-nav:nth-child(20n + 19)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .router-panel:nth-child(20n + 19)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .speed-history-card:nth-child(20n + 19)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-discount-card:nth-child(20n + 19)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .server-item:nth-child(20n + 19)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-group:nth-child(20n + 19)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog:nth-child(20n + 19)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements:nth-child(20n + 19)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] [data-frost="18"]::after {
+  -webkit-mask-image: url("./assets/newyear/frost/frost_18.webp");
+  mask-image: url("./assets/newyear/frost/frost_18.webp");
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"] .home-card:nth-child(20n + 20)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-card:nth-child(20n + 20)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-tile:nth-child(20n + 20)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .settings-account:nth-child(20n + 20)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-card:nth-child(20n + 20)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .devices-card:nth-child(20n + 20)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .referrals-card:nth-child(20n + 20)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .notif-card:nth-child(20n + 20)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .transfer-card:nth-child(20n + 20)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-nav:nth-child(20n + 20)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .router-panel:nth-child(20n + 20)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .speed-history-card:nth-child(20n + 20)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .promocodes-discount-card:nth-child(20n + 20)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .server-item:nth-child(20n + 20)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .display-scale-group:nth-child(20n + 20)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog:nth-child(20n + 20)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements:nth-child(20n + 20)::after,
+:root[data-season="newyear"][data-newyear-frost="on"] [data-frost="19"]::after {
+  -webkit-mask-image: url("./assets/newyear/frost/frost_19.webp");
+  mask-image: url("./assets/newyear/frost/frost_19.webp");
+}
+
+/* Windows keep their own shadow under the icy rim. */
+:root[data-season="newyear"][data-newyear-frost="on"] .home-trial-dialog,
+:root[data-season="newyear"][data-newyear-frost="on"] .dialog--achievements {
+  box-shadow:
+    inset 0 0 0 1px rgba(200, 230, 255, 0.32),
+    var(--modal-shadow);
+}
+
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .home-trial-dialog,
+:root[data-season="newyear"][data-newyear-frost="on"][data-theme="light"] .dialog--achievements {
+  box-shadow:
+    inset 0 0 0 1px rgba(150, 190, 232, 0.55),
+    var(--modal-shadow);
+}

@@ -9,7 +9,7 @@ import {
   type DesktopUpdateState,
 } from "../session/updateStore";
 import "./SplashScreen.css";
-import { useNewYearDecor } from "../session/season";
+import { newYearPartEnabled, useNewYearDecor, useNewYearParts } from "../session/season";
 import { mainWindowPresented } from "../session/windowPresentation";
 
 type StartupPhase = "checking" | "starting" | "failed" | "relaunching";
@@ -45,7 +45,9 @@ export default function SplashScreen({
   );
   const [leaving, setLeaving] = useState(false);
   // New Year: snow on the shield and snow falling round it.
-  const newYear = useNewYearDecor();
+  // The snow globe: with the decor, unless turned off on its own.
+  useNewYearParts();
+  const newYear = useNewYearDecor() && newYearPartEnabled("splash");
   const snowRef = useRef<HTMLCanvasElement>(null);
   // Held for a look (development): the whole splash plays again and again.
   const [splashRound, setSplashRound] = useState(0);
@@ -482,6 +484,7 @@ const STARTUP_FAILURE_HOLD_MS = 1800;
 function runSplashSnow(canvas: HTMLCanvasElement): () => void {
   const c = canvas.getContext("2d");
   if (!c) return () => {};
+  const light = document.documentElement.dataset.theme === "light";
   let width = 0;
   let height = 0;
   const ratio = window.devicePixelRatio || 1;
@@ -522,7 +525,8 @@ function runSplashSnow(canvas: HTMLCanvasElement): () => void {
         f.x = Math.random() * width;
       }
       c.globalAlpha = f.a;
-      c.fillStyle = "#ffffff";
+      // Light theme: soft blue flakes (white ones vanish on it).
+      c.fillStyle = light ? "#8fb4dc" : "#ffffff";
       c.beginPath();
       c.arc(f.x, f.y, f.r, 0, Math.PI * 2);
       c.fill();
@@ -547,6 +551,9 @@ const SPLASH_HOLD = import.meta.env.DEV && import.meta.env.VITE_SPLASH_HOLD === 
 
 function SnowGlobe() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // Light theme: a cool blue in the glass and a clear rim, so it reads as
+  // glass (and the snow and the glints show) on the light page.
+  const light = document.documentElement.dataset.theme === "light";
   useEffect(() => {
     if (!canvasRef.current) return;
     return runGlobeSnow(canvasRef.current);
@@ -561,6 +568,11 @@ function SnowGlobe() {
             <stop offset="0.6" stopColor="#bfe6ff" stopOpacity="0.04" />
             <stop offset="0.92" stopColor="#9fd6ff" stopOpacity="0.16" />
             <stop offset="1" stopColor="#d8f0ff" stopOpacity="0.45" />
+          </radialGradient>
+          <radialGradient id="globeGlassLight" cx="0.5" cy="0.45" r="0.5">
+            <stop offset="0" stopColor="#d6e8fa" stopOpacity="0.30" />
+            <stop offset="0.8" stopColor="#b0d2f4" stopOpacity="0.38" />
+            <stop offset="1" stopColor="#8cbaec" stopOpacity="0.55" />
           </radialGradient>
           <linearGradient id="globeBase" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#e2434f" />
@@ -583,11 +595,15 @@ function SnowGlobe() {
         </defs>
         {/* Snow lying at the bottom inside. */}
         <g clipPath="url(#globeInside)">
+          {light && <circle cx="150" cy="140" r="124" fill="url(#globeGlassLight)" />}
           <path d="M20 236 Q70 214 120 222 Q150 228 180 220 Q236 210 280 234 L280 280 L20 280 Z" fill="url(#globeSnowMound)" />
+          {light && (
+            <path d="M20 236 Q70 214 120 222 Q150 228 180 220 Q236 210 280 234" fill="none" stroke="rgba(120,165,215,0.6)" strokeWidth="1.5" />
+          )}
         </g>
         {/* The glass: tint, rim, reflections. */}
         <circle cx="150" cy="140" r="126" fill="url(#globeGlass)" />
-        <circle cx="150" cy="140" r="126" fill="none" stroke="rgba(220, 242, 255, 0.55)" strokeWidth="2" />
+        <circle cx="150" cy="140" r="126" fill="none" stroke={light ? "rgba(110, 158, 212, 0.75)" : "rgba(220, 242, 255, 0.55)"} strokeWidth="2" />
         <path d="M58 92 A104 104 0 0 1 120 32" fill="none" stroke="rgba(255,255,255,0.65)" strokeWidth="9" strokeLinecap="round" />
         <path d="M50 122 A104 104 0 0 1 54 106" fill="none" stroke="rgba(255,255,255,0.5)" strokeWidth="7" strokeLinecap="round" />
         <path d="M236 200 A104 104 0 0 1 206 232" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="5" strokeLinecap="round" />
@@ -610,6 +626,7 @@ function SnowGlobe() {
 function runGlobeSnow(canvas: HTMLCanvasElement): () => void {
   const c = canvas.getContext("2d");
   if (!c) return () => {};
+  const light = document.documentElement.dataset.theme === "light";
   const ratio = window.devicePixelRatio || 1;
   canvas.width = Math.round(300 * ratio);
   canvas.height = Math.round(360 * ratio);
@@ -661,6 +678,13 @@ function runGlobeSnow(canvas: HTMLCanvasElement): () => void {
         f.y = CY + Math.sin(a) * dd;
       }
       c.globalAlpha = f.a;
+      if (light) {
+        // A blue rim, so a white flake shows on the light glass.
+        c.fillStyle = "rgba(120, 165, 215, 0.55)";
+        c.beginPath();
+        c.arc(f.x, f.y, f.r + 0.7, 0, Math.PI * 2);
+        c.fill();
+      }
       c.fillStyle = "#ffffff";
       c.beginPath();
       c.arc(f.x, f.y, f.r, 0, Math.PI * 2);

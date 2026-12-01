@@ -44,6 +44,14 @@ import {
 } from "../session/serverListView";
 import "./ServersScreen.css";
 
+/** Which of the 20 frost patterns a block wears: steady for the same name. */
+function frostVariant(name: string): number {
+  let hash = 0;
+  for (let k = 0; k < name.length; k += 1) hash = (hash * 31 + name.charCodeAt(k)) | 0;
+  return Math.abs(hash) % 20;
+}
+
+
 type ServerItem = MeasuredVpnServer;
 
 function countryName(code: string | null | undefined): string {
@@ -206,6 +214,8 @@ export function ServerListRow({
   return (
     <div
       className={className}
+      // New Year frost: the server's own, by its name (whatever row it is in).
+      data-frost={frostVariant(server.name)}
       aria-current={selected && clickable ? "true" : undefined}
       onClick={() => {
         if (clickable) onSelect?.(server);

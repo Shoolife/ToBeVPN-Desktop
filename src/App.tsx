@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, useSyncExternalStore, type PointerEvent } from "react";
+import AchievementToast from "./components/AchievementToast";
 import { createPortal } from "react-dom";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -80,6 +81,7 @@ import {
 } from "./session/interfaceScale";
 import KeeneticOfferDialog from "./components/KeeneticOfferDialog";
 import "./App.css";
+import "./frost.css";
 
 export type Screen = "splash" | "onboarding" | "pairing" | "home" | "settings" | "servers" | "stats" | "speedtest" | "speedtest-history" | "settings-transfer" | "devices" | "router" | "routing" | "referrals" | "promocodes" | "notifications";
 
@@ -1255,6 +1257,8 @@ export default function App({
         >
           {renderScreen(currentScreen)}
         </div>
+        {/* New Year: an achievement earned away from its own screen. */}
+        <AchievementToast />
         <KeeneticOfferDialog
           active={!browserPreview && !updateRequired && currentScreen === "home" && !prevScreen}
           onOpen={() => goForward("router")}

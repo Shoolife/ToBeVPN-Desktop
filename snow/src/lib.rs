@@ -19,6 +19,38 @@ const PILE_STRIDE: usize = 3;
 const CELL: f32 = 2.0;
 const MAX_SURFACES: usize = 24;
 const MAX_POWDER: usize = 260;
+/// Tilting: below this (tan of the tilt) the snow grips the card. Past the
+/// static angle of repose (height step per cell against the real ground)
+/// it gives way and slides, at most this fast (height per second at a
+/// spot), until it lies at the lower dynamic angle.
+const TILT_GRIP: f32 = 0.22;
+/// Whether tilting left or right makes the drifts slide (it does not).
+const DRIFTS_SLIDE: bool = false;
+const TILT_STATIC: f32 = 1.4;
+const TILT_DYNAMIC: f32 = 0.9;
+const TILT_FLOW: f32 = 28.0;
+
+/// A number for a surface (from where it is), to vary its rolls.
+fn index_seed(left: f32) -> u32 {
+    left.to_bits()
+}
+/// Face down: past this the snow falls off, this fast at full tilt (1/s).
+const FACE_DOWN_FROM: f32 = 0.15;
+const FACE_DOWN_RATE: f32 = 2.2;
+
+/// A steady pseudo-random 0…1 for a spot and a moment.
+fn hash01(a: u32, b: u32) -> f32 {
+    let mut h = a.wrapping_mul(0x9E37_79B1) ^ b.wrapping_mul(0x85EB_CA77);
+    h ^= h >> 15;
+    h = h.wrapping_mul(0x2C1B_3C6D);
+    h ^= h >> 12;
+    (h & 0xFFFF) as f32 / 65535.0
+}
+/// Air from someone blowing: its speed (px/s) at full strength near them,
+/// how fast that falls off with distance, and the speed that lifts snow.
+const BREATH_SPEED: f32 = 900.0;
+const BREATH_REACH: f32 = 160.0;
+const BREATH_LIFTS: f32 = 140.0;
 /// Highest a drift side may climb per cell before it slides.
 const MAX_SLOPE: f32 = 0.9;
 /// How fast settled snow thaws, px per second: drifts level off instead of
@@ -130,6 +162,11 @@ struct Surface {
     slide_end: usize,
     /// Snow about to drop off the card's front, gathered per 4 cells.
     crumbs: [f32; 64],
+    /// Snow blown off its top, gathered per 4 cells until it flies as a clump.
+    blown: [f32; 64],
+    /// Tilted: how long the drift is still giving way (it holds, then slips
+    /// in a burst, then holds again, like sand).
+    slip: f32,
     live: bool,
     out: Vec<f32>,
 }
@@ -276,6 +313,15 @@ struct Sim {
     particles: Vec<f32>,
     truck: Truck,
     truck_out: [f32; 15],
+    /// Where "down" is on the screen (the phone's gravity, from its
+    /// sensors): across and down, each about −1…1. (0, 1) held upright.
+    tilt: (f32, f32),
+    /// How much the screen faces up (1 lying face up, −1 face down): face
+    /// down, the snow falls off everything.
+    face: f32,
+    /// Someone blowing at the screen: where from (screen units, may be off
+    /// the screen) and how hard (0…1).
+    blow: (f32, f32, f32),
 }
 
 impl Sim {
@@ -296,6 +342,9 @@ impl Sim {
             particles: Vec::new(),
             truck: Truck { cooldown: 20.0, delay: -1.0, ..Truck::default() },
             truck_out: [0.0; 15],
+            tilt: (0.0, 1.0),
+            face: 0.0,
+            blow: (0.0, 0.0, 0.0),
         };
         sim.surfaces.reserve(MAX_SURFACES);
         sim
@@ -313,8 +362,10 @@ impl Sim {
         // Only soft round flakes: crystal shapes looked artificial.
         let sprite = 0;
         let margin = self.width * 0.25;
+        // Falling slanted, it comes in from further upwind.
+        let upwind = -self.fall_dir().0 * self.width * 0.6;
         Flake {
-            x: self.rng.range(-margin, self.width + margin),
+            x: self.rng.range(-margin, self.width + margin) + upwind,
             // At the start the first flakes are spread out above the window,
             // so the snow comes in from the top and reaches the bottom only
             // when it really has fallen that far (none appear mid-air).
@@ -385,6 +436,141 @@ impl Sim {
         }
     }
 
+    /// The direction snow falls on the screen: towards the real ground,
+    /// but always somewhat down the screen (held upside down it would
+    /// otherwise fly off the top, where new snow comes in).
+    fn fall_dir(&self) -> (f32, f32) {
+        let (gx, gy) = self.tilt;
+        let gy = gy.max(0.35);
+        let len = (gx * gx + gy * gy).sqrt().max(1e-3);
+        (gx / len, gy / len)
+    }
+
+    /// How steep the cards effectively are (tan of the tilt, + downhill to
+    /// the right), less a little friction so a slight tilt moves nothing.
+    fn card_slope(&self) -> f32 {
+        // Turning the phone left or right moves only the falling snow: the
+        // drifts stay put (they come off only with the screen turned down).
+        if !DRIFTS_SLIDE {
+            return 0.0;
+        }
+        let (gx, gy) = self.tilt;
+        let t = gx / gy.max(0.5);
+        // Snow holds together and grips the card: a slight tilt moves none.
+        if t.abs() <= TILT_GRIP { 0.0 } else { t - TILT_GRIP * t.signum() }
+    }
+
+    /// The air from someone blowing, at a point: away from where they blow,
+    /// weaker with distance. (0, 0) when nobody blows.
+    fn breath(&self, x: f32, y: f32) -> (f32, f32) {
+        let (bx, by, k) = self.blow;
+        if k < 0.02 {
+            return (0.0, 0.0);
+        }
+        let dx = x - bx;
+        let dy = y - by;
+        let d = (dx * dx + dy * dy).sqrt().max(1.0);
+        let w = k * BREATH_SPEED / (1.0 + d / BREATH_REACH);
+        (dx / d * w, dy / d * w)
+    }
+
+    /// Blowing takes snow off the drifts it reaches: it flies off as clumps
+    /// along the air (landing lower down, so none is lost), with a puff of
+    /// powder where it blows hard.
+    fn blow_drifts(&mut self, dt: f32) {
+        if self.blow.2 < 0.02 {
+            return;
+        }
+        let mut clumps: Vec<(f32, f32, f32, f32, f32)> = Vec::new();
+        let mut puffs: Vec<(f32, f32, f32, f32)> = Vec::new();
+        for index in 0..self.surfaces.len() {
+            if !self.surfaces[index].live {
+                continue;
+            }
+            let n = self.surfaces[index].heights.len();
+            for i in 0..n {
+                let s = &self.surfaces[index];
+                if s.heights[i] <= 0.01 {
+                    continue;
+                }
+                let x = s.cell_x(i);
+                let y = s.base(i) - s.heights[i];
+                let (wx, wy) = self.breath(x, y);
+                let speed = (wx * wx + wy * wy).sqrt();
+                if speed <= BREATH_LIFTS {
+                    continue;
+                }
+                let rate = ((speed - BREATH_LIFTS) / 260.0).min(4.0);
+                let s = &mut self.surfaces[index];
+                let take = s.heights[i] * (1.0 - (-rate * dt).exp());
+                s.heights[i] -= take;
+                let bucket = (i / 4).min(63);
+                s.blown[bucket] += take;
+                if s.blown[bucket] > 0.9 {
+                    // Lifted a little as it goes.
+                    clumps.push((x, y - 1.5, wx * 0.45, wy * 0.45 - 25.0, s.blown[bucket]));
+                    s.blown[bucket] = 0.0;
+                    if speed > BREATH_LIFTS * 1.6 {
+                        puffs.push((x, y - 1.0, wx * 0.6, wy * 0.6 - 30.0));
+                    }
+                }
+            }
+        }
+        for (x, y, vx, vy, amount) in clumps {
+            self.lump(x, y, vx, vy, amount);
+        }
+        for (x, y, vx, vy) in puffs {
+            for _ in 0..3 {
+                let size = self.rng.range(0.5, 1.1);
+                let jx = self.rng.range(-20.0, 20.0);
+                let jy = self.rng.range(-20.0, 10.0);
+                self.powder(x, y, vx + jx, vy + jy, size);
+            }
+        }
+    }
+
+    /// A surface jolted (the power button pressed): most of its snow jumps
+    /// off, up and outwards from its middle, as clumps that land lower down
+    /// (none is lost), with a puff of powder.
+    fn shake(&mut self, index: usize, share: f32) {
+        let Some(s) = self.surfaces.get(index) else { return };
+        if !s.live {
+            return;
+        }
+        let n = s.heights.len();
+        let middle = s.cell_x(n / 2);
+        let mut clumps: Vec<(f32, f32, f32, f32)> = Vec::new();
+        for bucket in 0..(n + 3) / 4 {
+            let mut amount = 0.0;
+            let mut top = 0.0;
+            let lo = bucket * 4;
+            let hi = (lo + 4).min(n);
+            for i in lo..hi {
+                let roll = 0.75 + 0.25 * hash01(i as u32, (self.time * 60.0) as u32);
+                let s = &mut self.surfaces[index];
+                let take = s.heights[i] * (share * roll).min(1.0);
+                top = s.base(i) - s.heights[i];
+                s.heights[i] -= take;
+                amount += take;
+            }
+            if amount > 0.02 {
+                let x = self.surfaces[index].cell_x((lo + hi) / 2);
+                clumps.push((x, top - 1.0, amount, x - middle));
+            }
+        }
+        for (x, y, amount, off) in clumps {
+            let out = off * self.rng.range(1.6, 2.6);
+            let up = -self.rng.range(70.0, 120.0);
+            self.lump(x, y, out, up, amount);
+            for _ in 0..2 {
+                let size = self.rng.range(0.5, 1.0);
+                let jx = self.rng.range(-25.0, 25.0);
+                let jy = self.rng.range(-40.0, 0.0);
+                self.powder(x, y, out * 0.7 + jx, up * 0.7 + jy, size);
+            }
+        }
+    }
+
     /// The wind at a point: a slow drift with gusts that roll across the
     /// window, plus eddies that differ from place to place, so neighbouring
     /// flakes do not all move alike. Returns (across, up-or-down).
@@ -427,6 +613,8 @@ impl Sim {
                 slide_out: 0.0,
                 slide_end: 0,
                 crumbs: [0.0; 64],
+                blown: [0.0; 64],
+                slip: 0.0,
                 live: false,
                 out: Vec::new(),
             });
@@ -468,6 +656,7 @@ impl Sim {
                 bucket = 0.0;
             }
         }
+        let mut spilled: Vec<(f32, f32, f32)> = Vec::new();
         let s = &mut self.surfaces[index];
         if s.shape != shape {
             // Another kind of surface in this slot: not its snow.
@@ -476,11 +665,45 @@ impl Sim {
         if s.heights.len() != count {
             let old = core::mem::take(&mut s.heights);
             s.heights = vec![0.0; count];
-            if !old.is_empty() {
-                // Resized: stretch the drift to the new width.
+            if !old.is_empty() && shape == Shape::Dome {
+                // The button grows and shrinks as it is pressed: its cap
+                // follows it.
                 for (i, h) in s.heights.iter_mut().enumerate() {
                     let j = i * old.len() / count;
                     *h = old[j.min(old.len() - 1)];
+                }
+            } else if !old.is_empty() {
+                // A card made wider or narrower (the window resized): the
+                // snow stays where it lies, riding with the card's edge that
+                // moved least; what is no longer over the card drops off
+                // its end, and new width starts bare.
+                let old_left = s.left;
+                let old_right = old_left + old.len() as f32 * CELL;
+                let new_right = left + count as f32 * CELL;
+                let (dl, dr) = (left - old_left, new_right - old_right);
+                let shift = if dl.abs() <= dr.abs() { dl } else { dr };
+                let mut gathered = 0.0;
+                let mut gathered_x = 0.0;
+                for (i, &h) in old.iter().enumerate() {
+                    if h <= 0.0 {
+                        continue;
+                    }
+                    let x = old_left + (i as f32 + 0.5) * CELL + shift;
+                    let j = ((x - left) / CELL).floor();
+                    if j >= 0.0 && (j as usize) < count {
+                        let cell = &mut s.heights[j as usize];
+                        *cell = cell.max(h);
+                    } else {
+                        gathered += h;
+                        gathered_x = x;
+                        if gathered > 1.0 {
+                            spilled.push((gathered_x, b, gathered));
+                            gathered = 0.0;
+                        }
+                    }
+                }
+                if gathered > 0.05 {
+                    spilled.push((gathered_x, b, gathered));
                 }
             }
         }
@@ -492,6 +715,10 @@ impl Sim {
         s.max_height = max_height;
         s.radius = radius;
         s.live = true;
+        // What hung over the end falls.
+        for (x, y, amount) in spilled {
+            self.drop_off_front(x, y, amount);
+        }
     }
 
     fn step(&mut self, dt: f32) {
@@ -550,7 +777,12 @@ impl Sim {
                 // Powder: thrown, then settling under gravity with drag.
                 let (old_x, old_y) = (f.x, f.y);
                 f.life -= dt;
-                f.vy += 140.0 * dt;
+                let (dx, dy) = self.fall_dir();
+                f.vy += 140.0 * dy * dt;
+                f.vx += 140.0 * dx * dt;
+                let (breath_x, breath_y) = self.breath(f.x, f.y);
+                f.vx += breath_x * 2.0 * dt;
+                f.vy += breath_y * 2.0 * dt;
                 f.vx *= 1.0 - 1.6 * dt;
                 f.x += f.vx * dt;
                 f.y += f.vy * dt;
@@ -575,8 +807,10 @@ impl Sim {
                 let flutter_y = noise(f.phase * 0.8 + 17.0, track ^ 0x77) * f.fall * 0.45;
                 // Air drag pulls each flake towards the air's motion and its
                 // own fall.
-                let target_vx = wind_x * depth + flutter_x;
-                let target_vy = f.fall + wind_y * depth + flutter_y;
+                let (dir_x, dir_y) = self.fall_dir();
+                let (breath_x, breath_y) = self.breath(f.x, f.y);
+                let target_vx = f.fall * dir_x + wind_x * depth + flutter_x + breath_x * depth;
+                let target_vy = f.fall * dir_y + wind_y * depth + flutter_y + breath_y * depth;
                 // Drag grows with speed (as the square of it, for a flake):
                 // a flake knocked fast loses that speed within a few pixels
                 // instead of flying off; a lump, heavier, carries further.
@@ -652,7 +886,7 @@ impl Sim {
                         }
                     }
                 }
-                if !remove && (f.y > height + 12.0 || f.x < -width * 0.4 || f.x > width * 1.4) {
+                if !remove && (f.y > height + 12.0 || f.y < -height * 0.6 || f.x < -width * 0.4 || f.x > width * 1.4) {
                     if f.heavy {
                         // Snow knocked off something that left the window:
                         // gone from view, not a new flake.
@@ -701,6 +935,7 @@ impl Sim {
         self.truck.cab_snow = (self.truck.cab_snow + on_cab * 0.35).min(18.0);
         self.shed_roof_snow(dt);
         self.settle(dt);
+        self.blow_drifts(dt);
         self.avalanches(dt);
         self.drive_truck(dt);
         if pointer_on {
@@ -720,6 +955,17 @@ impl Sim {
     /// Drifts slide where they are too steep, spill over edges and thaw.
     fn settle(&mut self, dt: f32) {
         let mut lumps: Vec<(f32, f32, f32)> = Vec::new();
+        // Tilted, a card is a slope: its snow keeps to the angle of repose
+        // measured against the real ground, so it creeps downhill and, past
+        // that angle, flows off the lower end.
+        let bias = self.card_slope() * CELL;
+        // Tilted, it moves like sand, not water: only where it stands past
+        // its (steeper) angle of repose, a limited amount per moment, in
+        // uneven clumps; and it no longer evens out.
+        let tilted = bias != 0.0;
+        let tick = (self.time * 9.0) as u32;
+        // Face down, it falls off everything, the more the further over.
+        let shed = if self.face < -FACE_DOWN_FROM { (-self.face - FACE_DOWN_FROM) * FACE_DOWN_RATE } else { 0.0 };
         let ploughing = self.truck.active;
         let zone = self.truck.zone;
         for s in self.surfaces.iter_mut() {
@@ -731,33 +977,110 @@ impl Sim {
             // blade follows the blade's rules (see plough_floor).
             let (zone_lo, zone_hi) = if ploughing && s.shape == Shape::Floor { zone } else { (0, 0) };
             let free = |i: usize| i < zone_lo || i >= zone_hi;
-            for _ in 0..2 {
-                for i in 0..n.saturating_sub(1) {
-                    if !free(i) || !free(i + 1) {
+            // Tilted (a card or the bottom drift; not the dome): stick and
+            // slip, as sand does. It holds until somewhere the slope,
+            // against the real ground, passes the angle of repose; then it
+            // gives way for a moment and slides in a burst until it lies
+            // at the lower angle of a slide, and holds again. The flows are
+            // worked out from one snapshot, the same both ways (no running
+            // through the whole drift in one go).
+            if tilted && s.shape != Shape::Dome {
+                let top = |s: &Surface, i: usize| s.base(i) - s.heights[i];
+                if s.slip <= 0.0 {
+                    let mut steepest = 0.0f32;
+                    for i in 0..n.saturating_sub(1) {
+                        if free(i) && free(i + 1) {
+                            steepest = steepest.max((top(s, i + 1) - top(s, i) + bias).abs());
+                        }
+                    }
+                    // Past the lower end nothing holds it.
+                    if s.shape == Shape::Ledge && n > 1 {
+                        let end = if bias > 0.0 { n - 1 } else { 0 };
+                        steepest = steepest.max(s.heights[end] + bias.abs());
+                    }
+                    if steepest > TILT_STATIC {
+                        s.slip = 0.25 + 0.35 * hash01(index_seed(s.left), tick);
+                    }
+                }
+                if s.slip > 0.0 {
+                    s.slip -= dt;
+                    let mut flow = vec![0.0f32; n];
+                    for i in 0..n.saturating_sub(1) {
+                        if !free(i) || !free(i + 1) {
+                            continue;
+                        }
+                        let d = top(s, i + 1) - top(s, i) + bias; // > 0: i stands higher
+                        if d.abs() <= TILT_DYNAMIC {
+                            continue;
+                        }
+                        // Grains do not all go at once: each spot its own way.
+                        let clump = 0.3 + 1.4 * hash01(i as u32 / 3, tick);
+                        let want = (d.abs() - TILT_DYNAMIC) * 0.5;
+                        let from = if d > 0.0 { i } else { i + 1 };
+                        let moved = want.min(s.heights[from] * 0.5).min(TILT_FLOW * clump * dt);
+                        flow[i] += if d > 0.0 { moved } else { -moved }; // + : i → i+1
+                    }
+                    for i in 0..n.saturating_sub(1) {
+                        s.heights[i] -= flow[i];
+                        s.heights[i + 1] += flow[i];
+                    }
+                    // Over the lower end of a card it pours off as crumbs.
+                    if s.shape == Shape::Ledge && n > 1 {
+                        let end = if bias > 0.0 { n - 1 } else { 0 };
+                        let over = s.heights[end] + bias.abs() - TILT_DYNAMIC;
+                        if over > 0.0 {
+                            let moved = (over * 0.5).min(s.heights[end]).min(TILT_FLOW * dt * 1.5);
+                            s.heights[end] -= moved;
+                            s.crumbs[(end / 4).min(63)] += moved;
+                        }
+                    }
+                    for h in s.heights.iter_mut() {
+                        *h = h.max(0.0);
+                    }
+                }
+            } else {
+                s.slip = 0.0;
+                for _ in 0..2 {
+                    for i in 0..n.saturating_sub(1) {
+                        if !free(i) || !free(i + 1) {
+                            continue;
+                        }
+                        // On a flat card compare the snow's tops; on the dome its
+                        // depth (its capacity already thins it down the sides,
+                        // and comparing tops there would slide it all off).
+                        let diff = if s.shape == Shape::Dome {
+                            s.heights[i] - s.heights[i + 1]
+                        } else {
+                            (s.base(i + 1) - s.heights[i + 1]) - (s.base(i) - s.heights[i])
+                        }; // > 0: cell i stands higher
+                        if diff > MAX_SLOPE && s.heights[i] > 0.0 {
+                            let moved = ((diff - MAX_SLOPE) * 0.5).min(s.heights[i]);
+                            s.heights[i] -= moved;
+                            s.heights[i + 1] += moved;
+                        } else if -diff > MAX_SLOPE && s.heights[i + 1] > 0.0 {
+                            let moved = ((-diff - MAX_SLOPE) * 0.5).min(s.heights[i + 1]);
+                            s.heights[i + 1] -= moved;
+                            s.heights[i] += moved;
+                        }
+                    }
+                }
+            }
+            // Face down: it comes off, here more, there less, crumbling.
+            if shed > 0.0 {
+                for i in 0..n {
+                    if s.heights[i] <= 0.0 {
                         continue;
                     }
-                    // On a flat card compare the snow's tops; on the dome its
-                    // depth (its capacity already thins it down the sides,
-                    // and comparing tops there would slide it all off).
-                    let diff = if s.shape == Shape::Dome {
-                        s.heights[i] - s.heights[i + 1]
-                    } else {
-                        (s.base(i + 1) - s.heights[i + 1]) - (s.base(i) - s.heights[i])
-                    }; // > 0: cell i stands higher
-                    if diff > MAX_SLOPE && s.heights[i] > 0.0 {
-                        let moved = ((diff - MAX_SLOPE) * 0.5).min(s.heights[i]);
-                        s.heights[i] -= moved;
-                        s.heights[i + 1] += moved;
-                    } else if -diff > MAX_SLOPE && s.heights[i + 1] > 0.0 {
-                        let moved = ((-diff - MAX_SLOPE) * 0.5).min(s.heights[i + 1]);
-                        s.heights[i + 1] -= moved;
-                        s.heights[i] += moved;
-                    }
+                    let rate = shed * (0.3 + 1.4 * hash01(i as u32 / 5, tick / 2));
+                    let take = s.heights[i] * (1.0 - (-rate * dt).exp());
+                    s.heights[i] -= take;
+                    s.crumbs[(i / 4).min(63)] += take;
                 }
             }
             // Fresh snow is soft: it evens out between neighbours (the total
             // stays the same), so drifts are rounded hills, not sharp peaks.
-            let k = (dt * if s.shape == Shape::Dome { 0.35 } else { 1.2 }).min(0.05);
+            // Not while tilted: then it would run like water.
+            let k = if tilted { 0.0 } else { (dt * if s.shape == Shape::Dome { 0.35 } else { 1.2 }).min(0.05) };
             if n > 2 {
                 let mut previous = s.heights[0];
                 for i in 1..n - 1 {
@@ -1587,13 +1910,15 @@ pub extern "C" fn snow_surface(index: u32, shape: u32, a: f32, b: f32, c: f32, m
     }
 }
 
-/// Surfaces from `count` on are gone (their snow with them).
+/// Surfaces from `count` on are out of sight (their snow kept for them).
 #[no_mangle]
 pub extern "C" fn snow_surface_count(count: u32) {
+    // Out of sight, not gone: a screen coming back draws its cards over a
+    // few frames, and a card missing for a moment must find its snow again
+    // (it was wiped, and Home came back with bare cards).
     let s = sim();
     for surface in s.surfaces.iter_mut().skip(count as usize) {
         surface.live = false;
-        surface.heights.iter_mut().for_each(|h| *h = 0.0);
     }
 }
 
@@ -1844,6 +2169,52 @@ pub extern "C" fn snow_surface_hide(index: u32) {
 }
 
 /// For the next `seconds`, moving surfaces don't shake their snow off.
+/// A surface shaken gently (a card stretched as the page is pulled past its
+/// end): `share` (0…1) of its snow crumbles off its front edge and falls.
+#[no_mangle]
+pub extern "C" fn snow_crumble(index: u32, share: f32) {
+    let share = if share.is_finite() { share.clamp(0.0, 1.0) } else { 0.0 };
+    let s = sim();
+    if let Some(surface) = s.surfaces.get_mut(index as usize) {
+        if !surface.live || surface.shape == Shape::Floor {
+            return;
+        }
+        let n = surface.heights.len();
+        for i in 0..n {
+            let take = surface.heights[i] * share;
+            surface.heights[i] -= take;
+            surface.crumbs[(i / 4).min(63)] += take;
+        }
+    }
+}
+
+/// A surface jolted: `share` (0…1) of its snow jumps off.
+#[no_mangle]
+pub extern "C" fn snow_shake(index: u32, share: f32) {
+    let share = if share.is_finite() { share.clamp(0.0, 1.0) } else { 0.0 };
+    sim().shake(index as usize, share);
+}
+
+/// Someone blowing at the screen: from (x, y) (screen units, may lie off
+/// the screen), strength 0…1 (0: nobody blows).
+#[no_mangle]
+pub extern "C" fn snow_blow(x: f32, y: f32, strength: f32) {
+    let s = sim();
+    let k = if strength.is_finite() { strength.clamp(0.0, 1.0) } else { 0.0 };
+    s.blow = (if x.is_finite() { x } else { 0.0 }, if y.is_finite() { y } else { 0.0 }, k);
+}
+
+/// Where "down" is on the screen (from the phone's gravity sensor): across
+/// and down, each about −1…1; (0, 1) held upright.
+#[no_mangle]
+pub extern "C" fn snow_tilt(across: f32, down: f32, face: f32) {
+    let s = sim();
+    let a = if across.is_finite() { across.clamp(-1.0, 1.0) } else { 0.0 };
+    let d = if down.is_finite() { down.clamp(-1.0, 1.0) } else { 1.0 };
+    s.tilt = (a, d);
+    s.face = if face.is_finite() { face.clamp(-1.0, 1.0) } else { 0.0 };
+}
+
 #[no_mangle]
 pub extern "C" fn snow_calm(seconds: f32) {
     let s = sim();
@@ -1904,3 +2275,137 @@ pub extern "C" fn snow_surface_shape(index: u32) -> u32 {
         Shape::Floor => 2,
     })
 }
+
+// ------------------------------------------------------------- Android ---
+
+/// The same simulation for the Android app, through JNI: the class
+/// com.tobevpn.app.newyear.SnowNative. Read-outs copy into Kotlin float
+/// arrays (the caller sizes them from the counts).
+#[cfg(target_os = "android")]
+mod android {
+    use super::*;
+    use jni::objects::{JClass, JFloatArray};
+    use jni::sys::{jfloat, jint};
+    use jni::JNIEnv;
+
+    fn copy_out(env: &mut JNIEnv, out: &JFloatArray, ptr: *const f32, len: usize) -> jint {
+        if ptr.is_null() || len == 0 {
+            return 0;
+        }
+        let capacity = env.get_array_length(out).unwrap_or(0) as usize;
+        let n = len.min(capacity);
+        let data = unsafe { core::slice::from_raw_parts(ptr, n) };
+        let _ = env.set_float_array_region(out, 0, data);
+        n as jint
+    }
+
+    #[no_mangle]
+    pub extern "system" fn Java_com_tobevpn_app_newyear_SnowNative_init(_: JNIEnv, _: JClass, w: jfloat, h: jfloat, seed: jint) {
+        snow_init(w, h, seed as u32);
+    }
+    #[no_mangle]
+    pub extern "system" fn Java_com_tobevpn_app_newyear_SnowNative_resize(_: JNIEnv, _: JClass, w: jfloat, h: jfloat) {
+        snow_resize(w, h);
+    }
+    #[no_mangle]
+    pub extern "system" fn Java_com_tobevpn_app_newyear_SnowNative_density(_: JNIEnv, _: JClass, count: jint) {
+        snow_density(count.max(0) as u32);
+    }
+    #[no_mangle]
+    pub extern "system" fn Java_com_tobevpn_app_newyear_SnowNative_surface(
+        _: JNIEnv, _: JClass, index: jint, shape: jint, a: jfloat, b: jfloat, c: jfloat, max_height: jfloat, radius: jfloat,
+    ) {
+        snow_surface(index as u32, shape as u32, a, b, c, max_height, radius);
+    }
+    #[no_mangle]
+    pub extern "system" fn Java_com_tobevpn_app_newyear_SnowNative_surfaceHide(_: JNIEnv, _: JClass, index: jint) {
+        snow_surface_hide(index as u32);
+    }
+    #[no_mangle]
+    pub extern "system" fn Java_com_tobevpn_app_newyear_SnowNative_surfaceCount(_: JNIEnv, _: JClass, count: jint) {
+        snow_surface_count(count.max(0) as u32);
+    }
+    #[no_mangle]
+    pub extern "system" fn Java_com_tobevpn_app_newyear_SnowNative_pointer(
+        _: JNIEnv, _: JClass, x: jfloat, y: jfloat, vx: jfloat, vy: jfloat, active: jint,
+    ) {
+        snow_pointer(x, y, vx, vy, active as u32);
+    }
+    #[no_mangle]
+    pub extern "system" fn Java_com_tobevpn_app_newyear_SnowNative_step(_: JNIEnv, _: JClass, dt: jfloat) {
+        snow_step(dt);
+    }
+    #[no_mangle]
+    pub extern "system" fn Java_com_tobevpn_app_newyear_SnowNative_shake(_: JNIEnv, _: JClass, index: jint, share: jfloat) {
+        snow_shake(index.max(0) as u32, share);
+    }
+    #[no_mangle]
+    pub extern "system" fn Java_com_tobevpn_app_newyear_SnowNative_blow(_: JNIEnv, _: JClass, x: jfloat, y: jfloat, strength: jfloat) {
+        snow_blow(x, y, strength);
+    }
+    #[no_mangle]
+    pub extern "system" fn Java_com_tobevpn_app_newyear_SnowNative_tilt(_: JNIEnv, _: JClass, across: jfloat, down: jfloat, face: jfloat) {
+        snow_tilt(across, down, face);
+    }
+    #[no_mangle]
+    pub extern "system" fn Java_com_tobevpn_app_newyear_SnowNative_calm(_: JNIEnv, _: JClass, seconds: jfloat) {
+        snow_calm(seconds);
+    }
+    #[no_mangle]
+    pub extern "system" fn Java_com_tobevpn_app_newyear_SnowNative_callTruck(_: JNIEnv, _: JClass) {
+        snow_call_truck();
+    }
+    #[no_mangle]
+    pub extern "system" fn Java_com_tobevpn_app_newyear_SnowNative_particleCount(_: JNIEnv, _: JClass) -> jint {
+        snow_particles_count() as jint
+    }
+    /// Particles, 7 numbers each: x, y, size, alpha, rot, sprite, layer.
+    #[no_mangle]
+    pub extern "system" fn Java_com_tobevpn_app_newyear_SnowNative_particles<'a>(mut env: JNIEnv<'a>, _: JClass<'a>, out: JFloatArray<'a>) -> jint {
+        let n = snow_particles_count() as usize * 7;
+        copy_out(&mut env, &out, snow_particles_ptr(), n)
+    }
+    #[no_mangle]
+    pub extern "system" fn Java_com_tobevpn_app_newyear_SnowNative_pileCount(_: JNIEnv, _: JClass, index: jint) -> jint {
+        snow_pile_count(index as u32) as jint
+    }
+    /// A surface's drift, 3 numbers a cell: x, top, base.
+    #[no_mangle]
+    pub extern "system" fn Java_com_tobevpn_app_newyear_SnowNative_pile<'a>(mut env: JNIEnv<'a>, _: JClass<'a>, index: jint, out: JFloatArray<'a>) -> jint {
+        let n = snow_pile_count(index as u32) as usize * 3;
+        copy_out(&mut env, &out, snow_pile_ptr(index as u32), n)
+    }
+    /// The snow loader, 15 numbers (see write_particles).
+    #[no_mangle]
+    pub extern "system" fn Java_com_tobevpn_app_newyear_SnowNative_truck<'a>(mut env: JNIEnv<'a>, _: JClass<'a>, out: JFloatArray<'a>) -> jint {
+        copy_out(&mut env, &out, snow_truck_ptr(), 15)
+    }
+    #[no_mangle]
+    pub extern "system" fn Java_com_tobevpn_app_newyear_SnowNative_surfaceLen(_: JNIEnv, _: JClass, index: jint) -> jint {
+        snow_surface_len(index as u32) as jint
+    }
+    #[no_mangle]
+    pub extern "system" fn Java_com_tobevpn_app_newyear_SnowNative_surfaceShape(_: JNIEnv, _: JClass, index: jint) -> jint {
+        snow_surface_shape(index as u32) as jint
+    }
+    /// A surface's cells, for saving.
+    #[no_mangle]
+    pub extern "system" fn Java_com_tobevpn_app_newyear_SnowNative_heights<'a>(mut env: JNIEnv<'a>, _: JClass<'a>, index: jint, out: JFloatArray<'a>) -> jint {
+        let n = snow_surface_len(index as u32) as usize;
+        copy_out(&mut env, &out, snow_surface_heights_ptr(index as u32), n)
+    }
+    /// Saved cells laid back on a surface.
+    #[no_mangle]
+    pub extern "system" fn Java_com_tobevpn_app_newyear_SnowNative_load<'a>(env: JNIEnv<'a>, _: JClass<'a>, index: jint, cells: JFloatArray<'a>) {
+        let len = env.get_array_length(&cells).unwrap_or(0) as usize;
+        if len == 0 {
+            return;
+        }
+        let room = snow_scratch(len as u32);
+        let slice = unsafe { core::slice::from_raw_parts_mut(room, len) };
+        if env.get_float_array_region(&cells, 0, slice).is_ok() {
+            snow_surface_load(index as u32, len as u32);
+        }
+    }
+}
+

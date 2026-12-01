@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import snowWasmUrl from "../snow/snow.wasm?url";
 import { ButtonOutfit } from "./buttonOutfit";
 import { NEW_YEAR_FRESH_EVENT, newYearButtonWear, newYearPartEnabled } from "../session/season";
@@ -38,6 +38,7 @@ interface SnowExports {
   snow_surface_len(index: number): number;
   snow_surface_shape(index: number): number;
   snow_call_truck(): void;
+  snow_shake(index: number, share: number): void;
 }
 
 const PARTICLE_STRIDE = 7;
@@ -52,10 +53,45 @@ let modulePromise: Promise<WebAssembly.Module> | null = null;
 
 /**
  * The running simulation outlives the Home screen: leaving it and coming
- * back finds the same drifts (and the snow that fell meanwhile, see
- * CATCH_UP_LIMIT). Only quitting the app starts it afresh.
+ * back finds the same drifts, the snow going on from where it was. Only
+ * quitting the app (or turning the decor on afresh) starts it afresh.
  */
 let shared: { snow: SnowExports; leftAt: number | null } | null = null;
+/** The snow has been shown once this run: from then on it is simply there
+ *  on Home (it fades in only the first time). */
+let shownOnce = false;
+
+/**
+ * Away from Home the snow goes on: the simulation keeps stepping in real
+ * time (small steps, a few at a time, so nothing stalls), the snow falling
+ * onto the same cards; back on Home it is just as it now is.
+ */
+let awayTimer: number | null = null;
+let awayLast = 0;
+
+function stopAway(): void {
+  if (awayTimer !== null) window.clearInterval(awayTimer);
+  awayTimer = null;
+}
+
+function startAway(): void {
+  stopAway();
+  awayLast = performance.now();
+  awayTimer = window.setInterval(() => {
+    const snow = shared?.snow;
+    if (!snow) return stopAway();
+    const now = performance.now();
+    // At most half a second at once (a throttled window catches up gently).
+    let due = Math.min(0.5, (now - awayLast) / 1000);
+    awayLast = now;
+    if (!newYearPartEnabled("snow")) return;
+    while (due > 0) {
+      const dt = Math.min(1 / 30, due);
+      snow.snow_step(dt);
+      due -= dt;
+    }
+  }, 33);
+}
 let sharedLoading: Promise<SnowExports> | null = null;
 let restored = false;
 
@@ -63,6 +99,8 @@ let restored = false;
 // simulation, so the next screen starts with the first flakes falling onto
 // bare ground.
 window.addEventListener(NEW_YEAR_FRESH_EVENT, () => {
+  shownOnce = false;
+  stopAway();
   shared = null;
   sharedLoading = null;
   restored = false;
@@ -73,58 +111,18 @@ window.addEventListener(NEW_YEAR_FRESH_EVENT, () => {
  * other just keeps its last frame.
  */
 let owner: object | null = null;
-/** Coming back, the snow that fell while away is simulated, up to this, s. */
-const CATCH_UP_LIMIT = 90;
 
 /**
  * The drifts are also saved, so they are still there after the app is
  * closed and opened again: each surface slot's cells (see feedSurfaces),
  * with when they were saved. Older than a week, they are dropped.
  */
-const DRIFTS_KEY = "tobevpn_snow_drifts";
-const DRIFTS_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
-
-interface SavedDrifts {
-  v: 1;
-  at: number;
-  slots: Array<{ slot: number; shape: number; h: number[] }>;
-}
-
-function saveDrifts(snow: SnowExports, count: number) {
-  const slots: SavedDrifts["slots"] = [];
-  for (let slot = 0; slot < count; slot += 1) {
-    const length = snow.snow_surface_len(slot);
-    const pointer = snow.snow_surface_heights_ptr(slot);
-    if (!length || !pointer) continue;
-    const cells = new Float32Array(snow.memory.buffer, pointer, length);
-    slots.push({ slot, shape: snow.snow_surface_shape(slot), h: Array.from(cells, (h) => Math.round(h * 10) / 10) });
-  }
-  try {
-    localStorage.setItem(DRIFTS_KEY, JSON.stringify({ v: 1, at: Date.now(), slots } satisfies SavedDrifts));
-  } catch {
-    // No storage: the drifts just start afresh next time.
-  }
-}
-
-/** Lays the saved drifts back; how long ago they were saved, ms (or null). */
-function loadDrifts(snow: SnowExports, count: number): number | null {
-  let saved: SavedDrifts | null = null;
-  try {
-    saved = JSON.parse(localStorage.getItem(DRIFTS_KEY) ?? "null") as SavedDrifts | null;
-  } catch {
-    return null;
-  }
-  if (!saved || saved.v !== 1 || !Array.isArray(saved.slots)) return null;
-  const age = Date.now() - saved.at;
-  if (!(age >= 0) || age > DRIFTS_MAX_AGE_MS) return null;
-  for (const { slot, shape, h } of saved.slots) {
-    if (slot >= count || !Array.isArray(h) || !h.length) continue;
-    if (snow.snow_surface_shape(slot) !== shape || !snow.snow_surface_len(slot)) continue;
-    const room = new Float32Array(snow.memory.buffer, snow.snow_scratch(h.length), h.length);
-    room.set(h.map((value) => (Number.isFinite(value) ? value : 0)));
-    snow.snow_surface_load(slot, h.length);
-  }
-  return age;
+// Snow is not kept from one run to the next (as on the phone): drop what
+// earlier versions saved.
+try {
+  localStorage.removeItem("tobevpn_snow_drifts");
+} catch {
+  // No storage: nothing saved.
 }
 
 /** The compiled module, fetched once per run. */
@@ -133,6 +131,24 @@ function loadModule(): Promise<WebAssembly.Module> {
     .then((response) => response.arrayBuffer())
     .then((bytes) => WebAssembly.compile(bytes));
   return modulePromise;
+}
+
+/** The light theme's flake: a white core with a cool blue rim (plain white
+ *  vanishes on it, and grey-blue flakes looked like dust). */
+function makeLightSprites(): HTMLCanvasElement[] {
+  const dot = document.createElement("canvas");
+  dot.width = SPRITE;
+  dot.height = SPRITE;
+  const context = dot.getContext("2d")!;
+  const glow = context.createRadialGradient(SPRITE / 2, SPRITE / 2, 0, SPRITE / 2, SPRITE / 2, SPRITE / 2);
+  glow.addColorStop(0, "rgba(255, 255, 255, 1)");
+  glow.addColorStop(0.32, "rgba(255, 255, 255, 0.95)");
+  glow.addColorStop(0.5, "rgba(143, 180, 220, 0.69)");
+  glow.addColorStop(0.72, "rgba(143, 180, 220, 0.25)");
+  glow.addColorStop(1, "rgba(143, 180, 220, 0)");
+  context.fillStyle = glow;
+  context.fillRect(0, 0, SPRITE, SPRITE);
+  return [dot];
 }
 
 /** A soft round flake in the given colour (the only shape drawn). */
@@ -740,6 +756,11 @@ interface Props {
 export default function Snowfall({ hostRef }: Props) {
   const backRef = useRef<HTMLCanvasElement>(null);
   const frontRef = useRef<HTMLCanvasElement>(null);
+  // Fades in the first time only; back on Home it is simply there.
+  const [appear] = useState(() => !shownOnce);
+  useEffect(() => {
+    shownOnce = true;
+  }, []);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -754,6 +775,8 @@ export default function Snowfall({ hostRef }: Props) {
     let disposed = false;
     let frame = 0;
     let snow: SnowExports | null = null;
+    /** The power button was clicked: shake its snow off on the next step. */
+    let jolt = false;
     let width = 0;
     let height = 0;
     let ratio = 1;
@@ -769,11 +792,6 @@ export default function Snowfall({ hostRef }: Props) {
     let shownBoxSnow = 0;
     // The hat and scarf on the power button.
     const outfit = new ButtonOutfit();
-    let surfaceCount = 0;
-    let savedAt = performance.now();
-    const saveNow = () => {
-      if (snow && surfaceCount) saveDrifts(snow, surfaceCount);
-    };
     let shownCabSnow = 0;
     const pointer = { x: 0, y: 0, vx: 0, vy: 0, active: false, at: 0 };
 
@@ -802,8 +820,25 @@ export default function Snowfall({ hostRef }: Props) {
      */
     const feedSurfaces = (snowApi: SnowExports) => {
       const origin = host.getBoundingClientRect();
-      // The power button wears a hat (see ButtonOutfit): no snow cap on it.
-      snowApi.snow_surface_hide(0);
+      // The power button's dome takes a snow cap, unless a hat sits on it
+      // (the scarf leaves its top bare). Its box includes its CSS scale,
+      // so the cap shrinks with it when it is pressed.
+      const power = host.querySelector<HTMLElement>(".home-power");
+      const powerBox = power?.getBoundingClientRect();
+      const hatOn = newYearPartEnabled("outfit") && newYearButtonWear() !== "scarf";
+      if (!hatOn && powerBox && powerBox.width > 0) {
+        snowApi.snow_surface(
+          0,
+          1,
+          powerBox.left - origin.left + powerBox.width / 2,
+          powerBox.top - origin.top + powerBox.height / 2,
+          powerBox.width / 2,
+          9,
+          0,
+        );
+      } else {
+        snowApi.snow_surface_hide(0);
+      }
       snowApi.snow_surface(1, 2, 0, height, width, 22, 0);
       const viewport = host.querySelector<HTMLElement>(".home-content");
       const visibleTop = viewport ? viewport.getBoundingClientRect().top - origin.top : 0;
@@ -830,7 +865,7 @@ export default function Snowfall({ hostRef }: Props) {
       const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
       if (theme !== spritesTheme) {
         spritesTheme = theme;
-        sprites = makeSprites(theme === "light" ? "150, 178, 208" : "255, 255, 255");
+        sprites = theme === "light" ? makeLightSprites() : makeSprites("255, 255, 255");
       }
     };
 
@@ -855,8 +890,12 @@ export default function Snowfall({ hostRef }: Props) {
 
     const drawDrift = (c: CanvasRenderingContext2D, cells: Float32Array, from: number, to: number) => {
       const x = (i: number) => cells[i * 3];
-      const top = (i: number) => cells[i * 3 + 1];
-      const base = (i: number) => cells[i * 3 + 2];
+      // Light theme (as on the phone): the snow sits on the card's border,
+      // never over it, so the border stays whole, round the corners too.
+      const light = document.documentElement.dataset.theme === "light";
+      const lift = light ? 0.5 : 0;
+      const base = (i: number) => cells[i * 3 + 2] - lift;
+      const top = (i: number) => Math.min(cells[i * 3 + 1], base(i));
       let highest = Infinity;
       let lowest = -Infinity;
       for (let i = from; i <= to; i += 1) {
@@ -872,28 +911,69 @@ export default function Snowfall({ hostRef }: Props) {
         path.quadraticCurveTo(x(i), top(i), mx, my);
       }
       path.lineTo(x(to) + 1, base(to));
-      for (let i = to; i >= from; i -= 1) path.lineTo(x(i), base(i) + 0.6);
+      const under = light ? 0 : 0.6;
+      for (let i = to; i >= from; i -= 1) path.lineTo(x(i), base(i) + under);
       path.closePath();
 
-      c.save();
-      c.translate(0, 1.6);
-      c.fillStyle = "rgba(0, 0, 0, 0.22)";
-      c.fill(path);
-      c.restore();
+      if (!light) {
+        c.save();
+        c.translate(0, 1.6);
+        c.fillStyle = "rgba(0, 0, 0, 0.22)";
+        c.fill(path);
+        c.restore();
+      }
       const fill = c.createLinearGradient(0, highest, 0, lowest + 1);
-      fill.addColorStop(0, "#ffffff");
-      fill.addColorStop(0.55, "#f1f6fc");
-      fill.addColorStop(1, "#c3d2e4");
+      if (light) {
+        fill.addColorStop(0, "#f6fafe");
+        fill.addColorStop(0.5, "#e9f1fa");
+        fill.addColorStop(1, "#d3e3f4");
+      } else {
+        fill.addColorStop(0, "#ffffff");
+        fill.addColorStop(0.55, "#f1f6fc");
+        fill.addColorStop(1, "#c3d2e4");
+      }
       c.fillStyle = fill;
       c.fill(path);
-      c.strokeStyle = "rgba(255, 255, 255, 0.9)";
-      c.lineWidth = 0.8;
-      c.beginPath();
-      c.moveTo(x(from), top(from));
-      for (let i = from; i < to; i += 1) {
-        c.quadraticCurveTo(x(i), top(i), (x(i) + x(i + 1)) / 2, (top(i) + top(i + 1)) / 2);
+      if (!light) {
+        c.strokeStyle = "rgba(255, 255, 255, 0.9)";
+        c.lineWidth = 0.8;
+        c.beginPath();
+        c.moveTo(x(from), top(from));
+        for (let i = from; i < to; i += 1) {
+          c.quadraticCurveTo(x(i), top(i), (x(i) + x(i + 1)) / 2, (top(i) + top(i + 1)) / 2);
+        }
+        c.stroke();
+      } else {
+        // Its outline only where it lies as a layer, coming down to the card
+        // at both ends; where it thins out (the ends, the corners' slopes) no
+        // second line runs along the border. A white glint just inside.
+        const crest = new Path2D();
+        let open = false;
+        for (let i = from; i < to; i += 1) {
+          const deep = base(i) - top(i) > 0.7 && base(i + 1) - top(i + 1) > 0.7;
+          if (deep) {
+            if (!open) {
+              crest.moveTo(x(i) - 2.5, base(i));
+              crest.quadraticCurveTo(x(i) - 0.5, base(i), x(i), top(i));
+              open = true;
+            }
+            crest.quadraticCurveTo(x(i), top(i), (x(i) + x(i + 1)) / 2, (top(i) + top(i + 1)) / 2);
+          } else if (open) {
+            crest.quadraticCurveTo(x(i) + 0.5, base(i), x(i) + 2.5, base(i));
+            open = false;
+          }
+        }
+        if (open) crest.quadraticCurveTo(x(to) + 0.5, base(to), x(to) + 2.5, base(to));
+        c.strokeStyle = "rgba(143, 180, 220, 0.7)";
+        c.lineWidth = 1;
+        c.stroke(crest);
+        c.save();
+        c.translate(0, 0.9);
+        c.strokeStyle = "rgba(255, 255, 255, 0.9)";
+        c.lineWidth = 0.8;
+        c.stroke(crest);
+        c.restore();
       }
-      c.stroke();
       // Glints: here and there a crystal on the drift catches the light,
       // each in its own rhythm.
       const now = performance.now() / 1000;
@@ -1056,12 +1136,11 @@ export default function Snowfall({ hostRef }: Props) {
         pointer.active ? 1 : 0,
       );
       const surfaces = feedSurfaces(snow);
-      surfaceCount = surfaces;
-      if (time - savedAt > 15000) {
-        savedAt = time;
-        saveDrifts(snow, surfaces);
-      }
       // Snow turned off: it stands still (and is not drawn) until it is on.
+      if (jolt) {
+        jolt = false;
+        snow.snow_shake(0, 0.9);
+      }
       if (newYearPartEnabled("snow")) snow.snow_step(dt);
       draw(snow, surfaces);
     };
@@ -1089,7 +1168,12 @@ export default function Snowfall({ hostRef }: Props) {
     const observer = new ResizeObserver(resize);
     observer.observe(host);
     window.addEventListener("pointermove", onPointer, { passive: true });
-    window.addEventListener("pagehide", saveNow);
+    // Turning on or off jolts the power button: its snow cap flies off.
+    const onClick = (event: MouseEvent) => {
+      const target = event.target as Element | null;
+      if (target?.closest?.(".home-power")) jolt = true;
+    };
+    window.addEventListener("click", onClick, true);
     document.addEventListener("pointerleave", onLeave);
 
     const token = {};
@@ -1114,33 +1198,27 @@ export default function Snowfall({ hostRef }: Props) {
         restored = true;
         snow = instance;
         resize();
-        const leftAt = shared.leftAt;
         shared.leftAt = null;
+        // Back on Home: this screen's loop steps it now.
+        stopAway();
         if (firstStart) {
-          // A fresh start: once the screen is laid out, the drifts saved
-          // last time go back where they were, and the snow that fell while
-          // the app was closed (up to the limit) falls.
+          // A fresh start: bare ground, the snow begins to fall now (and
+          // fades in, see Snowfall.css).
           window.setTimeout(() => {
             if (disposed || !snow) return;
             snow.snow_calm(1.2);
-            surfaceCount = feedSurfaces(snow);
-            const age = loadDrifts(snow, surfaceCount);
-            if (age !== null) {
-              const away = Math.min(CATCH_UP_LIMIT, age / 1000);
-              for (let step = 0; step < away * 30; step += 1) snow.snow_step(1 / 30);
-            }
+            feedSurfaces(snow);
           }, 450);
         } else {
           // Back on the screen: it slides in, so let the cards carry their
-          // snow without shaking it off; then let fall what fell meanwhile
-          // (once the layout has settled).
+          // snow without shaking it off. The snow goes on from where it was
+          // (no catching up on the time away: thousands of steps at once
+          // made the return stall, and the snow jump).
           snow.snow_calm(1.2);
-          const away = leftAt === null ? 0 : Math.min(CATCH_UP_LIMIT, (Date.now() - leftAt) / 1000);
           window.setTimeout(() => {
             if (disposed || !snow || owner !== token) return;
             snow.snow_pointer(0, 0, 0, 0, 0);
             feedSurfaces(snow);
-            for (let step = 0; step < away * 30; step += 1) snow.snow_step(1 / 30);
           }, 450);
         }
         // Development only: `?snowwarm=600` runs ten minutes of snow before
@@ -1173,20 +1251,21 @@ export default function Snowfall({ hostRef }: Props) {
         owner = null;
         snow.snow_pointer(0, 0, 0, 0, 0);
         if (shared) shared.leftAt = Date.now();
-        saveNow();
+        // Leaving Home: the snow goes on meanwhile.
+        startAway();
       }
-      window.removeEventListener("pagehide", saveNow);
       window.cancelAnimationFrame(frame);
       observer.disconnect();
       window.removeEventListener("pointermove", onPointer);
+      window.removeEventListener("click", onClick, true);
       document.removeEventListener("pointerleave", onLeave);
     };
   }, [hostRef]);
 
   return (
     <>
-      <canvas ref={backRef} className="snowfall snowfall--back" aria-hidden="true" />
-      <canvas ref={frontRef} className="snowfall snowfall--front" aria-hidden="true" />
+      <canvas ref={backRef} className={`snowfall snowfall--back ${appear ? "snowfall--appear" : ""}`} aria-hidden="true" />
+      <canvas ref={frontRef} className={`snowfall snowfall--front ${appear ? "snowfall--appear" : ""}`} aria-hidden="true" />
     </>
   );
 }

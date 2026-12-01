@@ -7,6 +7,7 @@
 // The window is the device's local date: 1 December to 14 January.
 import { useSyncExternalStore } from "react";
 import { getRemoteConfig } from "../api/client";
+import { SERVER_TIME_EVENT, serverNow } from "./serverTime";
 
 export type ServerSeason = "newyear" | "none" | null;
 export type NewYearPhase = "countdown" | "celebrate";
@@ -19,27 +20,30 @@ const WINDOW_END_DAY_IN_JANUARY = 14;
 let serverSeason: ServerSeason = null;
 const listeners = new Set<() => void>();
 let snapshot = computeActive();
+/** Bumped on any change (the decor, a part, the outfit): for useNewYearParts. */
+let version = 0;
 
 function notify(): void {
   snapshot = computeActive();
+  version += 1;
   applySeasonAttribute(snapshot);
   listeners.forEach((listener) => listener());
 }
 
 /** Inside 1 December – 14 January of the device's local date. */
-export function inNewYearWindow(now = new Date()): boolean {
+export function inNewYearWindow(now = serverNow()): boolean {
   const month = now.getMonth();
   return month === 11 || (month === 0 && now.getDate() <= WINDOW_END_DAY_IN_JANUARY);
 }
 
 /** In January the New Year has come; any other time (the decor can be on
  *  early, from the server) counts down to the coming 1 January. */
-export function newYearPhase(now = new Date()): NewYearPhase {
+export function newYearPhase(now = serverNow()): NewYearPhase {
   return now.getMonth() === 0 ? "celebrate" : "countdown";
 }
 
 /** Midnight of the coming 1 January, local time. */
-export function nextNewYear(now = new Date()): Date {
+export function nextNewYear(now = serverNow()): Date {
   return new Date(now.getFullYear() + 1, 0, 1, 0, 0, 0, 0);
 }
 
@@ -58,10 +62,12 @@ export function isNewYearDecorEnabledByUser(): boolean {
 /**
  * The New Year decor's parts, each of which can be turned off on its own
  * (the whole decor has its own switch above them): the snow (with the drifts
- * and the snow loader), the name in the top bar with the garland, and what
- * the power button wears.
+ * and the snow loader), the name in the top bar with the garland, what the
+ * power button wears (and the hat on the logo in About), the frost on the
+ * cards, the countdown (with Santa's workshop) and the splash's snow globe.
  */
-export type NewYearPart = "snow" | "logo" | "outfit";
+export type NewYearPart = "snow" | "logo" | "outfit" | "frost" | "countdown" | "splash";
+export const NEW_YEAR_PARTS: NewYearPart[] = ["snow", "logo", "outfit", "frost", "countdown", "splash"];
 const partKey = (part: NewYearPart) => `tobevpn_newyear_${part}`;
 const parts: Record<NewYearPart, boolean> = (() => {
   const read = (part: NewYearPart) => {
@@ -71,7 +77,7 @@ const parts: Record<NewYearPart, boolean> = (() => {
       return true;
     }
   };
-  return { snow: read("snow"), logo: read("logo"), outfit: read("outfit") };
+  return Object.fromEntries(NEW_YEAR_PARTS.map((part) => [part, read(part)])) as Record<NewYearPart, boolean>;
 })();
 
 export function newYearPartEnabled(part: NewYearPart): boolean {
@@ -86,6 +92,7 @@ export function setNewYearPartEnabled(part: NewYearPart, enabled: boolean): void
   } catch {
     // The choice still applies for this run.
   }
+  notify();
 }
 
 /** What the power button wears in the New Year decor. */
@@ -93,10 +100,11 @@ export type ButtonWear = "scarf" | "hat" | "furhat";
 const WEAR_KEY = "tobevpn_newyear_button";
 let wear: ButtonWear = (() => {
   try {
+    // The New Year hat unless another was chosen.
     const saved = localStorage.getItem(WEAR_KEY);
-    return saved === "hat" || saved === "furhat" ? saved : "scarf";
+    return saved === "hat" || saved === "scarf" ? saved : "furhat";
   } catch {
-    return "scarf";
+    return "furhat";
   }
 })();
 
@@ -111,6 +119,7 @@ export function setNewYearButtonWear(next: ButtonWear): void {
   } catch {
     // The choice still applies for this run.
   }
+  notify();
 }
 
 /** Sent when the decor is turned on from off: the snow starts afresh. */
@@ -158,7 +167,7 @@ function developerOverride(): ServerSeason {
   }
 }
 
-function computeActive(now = new Date()): boolean {
+function computeActive(now = serverNow()): boolean {
   if (!isNewYearDecorEnabledByUser()) return false;
   const season = developerOverride() ?? serverSeason;
   if (season === "none") return false;
@@ -173,6 +182,21 @@ function applySeasonAttribute(active: boolean): void {
   if (typeof document === "undefined") return;
   if (active) document.documentElement.dataset.season = "newyear";
   else delete document.documentElement.dataset.season;
+  // The frost is CSS: off on its own with this.
+  if (active && parts.frost) document.documentElement.dataset.newyearFrost = "on";
+  else delete document.documentElement.dataset.newyearFrost;
+}
+
+/** React: re-renders when anything about the decor changes (a part, the outfit). */
+export function useNewYearParts(): number {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => version,
+    () => 0,
+  );
 }
 
 /** React: re-renders when the decor turns on or off. */
@@ -209,6 +233,7 @@ export function startSeason(): void {
   if (configRequested) return;
   configRequested = true;
   window.setInterval(notify, 60 * 60 * 1000);
+  window.addEventListener(SERVER_TIME_EVENT, notify);
   void getRemoteConfig()
     .then((response) => {
       const value = response.data?.season;
@@ -225,7 +250,7 @@ export function startSeason(): void {
 const OFFER_KEY = "tobevpn_newyear_offer";
 
 /** Whole days left until the coming 1 January, counting today. */
-export function daysToNewYear(now = new Date()): number {
+export function daysToNewYear(now = serverNow()): number {
   return Math.max(1, Math.ceil((nextNewYear(now).getTime() - now.getTime()) / 86_400_000));
 }
 
@@ -236,7 +261,7 @@ export function daysToNewYear(now = new Date()): number {
  * New Year mood. Not if they already have it on or have answered. (In
  * development the seasonal override stands in for December.)
  */
-export function newYearOfferDue(plan: string, now = new Date()): boolean {
+export function newYearOfferDue(plan: string, now = serverNow()): boolean {
   if (plan !== "PAID" && plan !== "ADMIN") return false;
   if (isNewYearDecorEnabledByUser()) return false;
   const december = now.getMonth() === 11 || developerOverride() === "newyear";
@@ -249,7 +274,7 @@ export function newYearOfferDue(plan: string, now = new Date()): boolean {
 }
 
 /** The offer was answered (either way): not again until next December. */
-export function markNewYearOfferAnswered(now = new Date()): void {
+export function markNewYearOfferAnswered(now = serverNow()): void {
   try {
     localStorage.setItem(OFFER_KEY, String(nextNewYear(now).getFullYear()));
   } catch {
@@ -259,13 +284,11 @@ export function markNewYearOfferAnswered(now = new Date()): void {
 
 /**
  * Accepting the offer: the New Year mood, as it is meant to look: the dark
- * theme, snow, the scarf on the button and the garland on the name.
+ * theme, every part on, the New Year hat on the button.
  */
 export function acceptNewYearOffer(): void {
-  setNewYearPartEnabled("snow", true);
-  setNewYearPartEnabled("logo", true);
-  setNewYearPartEnabled("outfit", true);
-  setNewYearButtonWear("scarf");
+  for (const part of NEW_YEAR_PARTS) setNewYearPartEnabled(part, true);
+  setNewYearButtonWear("furhat");
   markNewYearOfferAnswered();
   setNewYearDecorEnabled(true);
 }

@@ -1,4 +1,5 @@
 // Thin fetch wrapper for the bot backend using per-device sessions.
+import { learnServerTime } from "../session/serverTime";
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
 import { BOT_API_BASE_URL, BOT_API_FALLBACK_URL, CONTROL_PLANE_BYPASS_HOSTS } from "./config";
 import { getDeviceFingerprint } from "../session/fingerprint";
@@ -232,7 +233,10 @@ async function attemptFetch(
   }
   const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await httpFetch(url, { ...init, signal: controller.signal });
+    const response = await httpFetch(url, { ...init, signal: controller.signal });
+    // The server's time (for the New Year countdown, not the computer's clock).
+    learnServerTime(response.headers.get("date"));
+    return response;
   } catch (error) {
     if (controller.signal.aborted && (!userSignal || !userSignal.aborted)) {
       throw new Error(`Request timed out after ${timeoutMs / 1000}s`);

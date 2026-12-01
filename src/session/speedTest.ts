@@ -106,8 +106,10 @@ function setHistory(next: SpeedTestHistoryEntry[]) {
   for (const listener of listeners) listener();
 }
 
-export function addSpeedTestHistoryEntry(entry: SpeedTestHistoryEntry) {
+/** Saves a measurement; returns how many the history holds now. */
+export function addSpeedTestHistoryEntry(entry: SpeedTestHistoryEntry): number {
   setHistory([entry, ...history]);
+  return history.length;
 }
 
 export function deleteSpeedTestHistoryEntry(timestampMillis: number) {

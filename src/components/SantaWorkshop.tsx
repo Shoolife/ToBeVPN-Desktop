@@ -1,6 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { unlockThiefAchievement } from "../session/achievements";
+import ThiefBadge from "./ThiefBadge";
 import { getSavedLang, t, tf } from "../i18n";
 import { nextNewYear } from "../session/season";
+import { serverNow } from "../session/serverTime";
 import "./SantaWorkshop.css";
 
 /**
@@ -14,6 +18,7 @@ export default function SantaWorkshop() {
   // The note about the thief shows when he has been scared off, and folds
   // away again a while later unless he is scared again.
   const [noteOpen, setNoteOpen] = useState(false);
+  const [achievement, setAchievement] = useState(false);
   // Its height, measured, so it unfolds by animating a real height (the
   // app's WebKit does not animate grid rows, which made it jump).
   const noteRef = useRef<HTMLDivElement>(null);
@@ -31,20 +36,30 @@ export default function SantaWorkshop() {
     const canvas = canvasRef.current;
     if (!canvas) return;
     let timer = 0;
+    const achievementTimers: number[] = [];
     const scared = () => {
       setNoteOpen(true);
       window.clearTimeout(timer);
       timer = window.setTimeout(() => setNoteOpen(false), THIEF_NOTE_SHOWN_MS);
+      // The first scare earns an achievement: shown once the note has
+      // unfolded below, from the top, then gone again.
+      if (unlockThiefAchievement()) {
+        achievementTimers.push(window.setTimeout(() => setAchievement(true), ACHIEVEMENT_AFTER_NOTE_MS));
+        achievementTimers.push(
+          window.setTimeout(() => setAchievement(false), ACHIEVEMENT_AFTER_NOTE_MS + ACHIEVEMENT_SHOWN_MS),
+        );
+      }
     };
     const stop = runWorkshop(canvas, scared);
     return () => {
       window.clearTimeout(timer);
+      achievementTimers.forEach((id) => window.clearTimeout(id));
       stop();
     };
   }, []);
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState(() => serverNow());
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    const timer = window.setInterval(() => setNow(serverNow()), 1000);
     return () => window.clearInterval(timer);
   }, []);
   const target = nextNewYear(now);
@@ -83,9 +98,29 @@ export default function SantaWorkshop() {
         <span>{daysLabel(days)}</span>
         <span className="santa-workshop__clock">{clock}</span>
       </div>
+      {createPortal(
+        // The achievement just earned: the same card as in the achievements'
+        // list (Settings), sliding in from the top.
+        <div
+          className={`newyear-achievement achievements-list__item ${achievement ? "newyear-achievement--shown" : ""}`}
+          role="status"
+          aria-live="polite"
+        >
+          <ThiefBadge size={38} />
+          <span className="achievements-list__copy">
+            <span className="achievements-list__title">{t("achievement_thief_title")}</span>
+            <span className="achievements-list__text">{t("achievement_thief_text")}</span>
+          </span>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 }
+
+const ACHIEVEMENT_AFTER_NOTE_MS = 900;
+const ACHIEVEMENT_SHOWN_MS = 4500;
+
 
 function daysLabel(days: number): string {
   if (getSavedLang() !== "ru") return days === 1 ? "1 day" : `${days} days`;

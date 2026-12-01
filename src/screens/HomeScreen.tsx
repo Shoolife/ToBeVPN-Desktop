@@ -1,4 +1,5 @@
 import garlandPartnerLightUrl from "../assets/newyear/garland-light-partner.webp";
+import { serverNow } from "../session/serverTime";
 import garlandTitleLightUrl from "../assets/newyear/garland-light-title.webp";
 import garlandPartnerUrl from "../assets/newyear/garland-partner.webp";
 import garlandTitleUrl from "../assets/newyear/garland-title.webp";
@@ -61,6 +62,7 @@ import {
   newYearOfferDue,
   newYearPartEnabled,
   useNewYearDecor,
+  useNewYearParts,
 } from "../session/season";
 import { saveTheme } from "../session/theme";
 import SantaWorkshop from "../components/SantaWorkshop";
@@ -353,6 +355,8 @@ export default function HomeScreen({
   onServerChange: (server: SelectedServer) => void;
 }) {
   const newYearDecor = useNewYearDecor();
+  // Re-render when a part is turned on or off in Settings.
+  useNewYearParts();
   const newYearGarland = newYearDecor && newYearPartEnabled("logo") && t("app_partner") === "× Meow VPN";
   const homeRootRef = useRef<HTMLDivElement>(null);
   const session = useSession();
@@ -699,7 +703,7 @@ export default function HomeScreen({
             {newYearGarland && <Garland dark={garlandPartnerUrl} light={garlandPartnerLightUrl} />}
           </span>
         </div>
-{newYearDecor && <NewYearCountdown onOpen={() => setSantaWorkshop(true)} />}
+{newYearDecor && newYearPartEnabled("countdown") && <NewYearCountdown onOpen={() => setSantaWorkshop(true)} />}
 <div className="home-topbar__actions">
           <button
             className="home-topbar__btn home-topbar__bell"
@@ -1068,11 +1072,11 @@ export default function HomeScreen({
  * seconds on the last day; gone once the New Year has come.
  */
 function NewYearCountdown({ onOpen }: { onOpen: () => void }) {
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState(() => serverNow());
   const left = nextNewYear(now).getTime() - now.getTime();
   const lastDay = left <= 86_400_000;
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), lastDay ? 1000 : 30_000);
+    const timer = window.setInterval(() => setNow(serverNow()), lastDay ? 1000 : 30_000);
     return () => window.clearInterval(timer);
   }, [lastDay]);
   if (now.getMonth() !== 11 && left > 32 * 86_400_000) return null;

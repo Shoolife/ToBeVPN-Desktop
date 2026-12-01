@@ -1,8 +1,15 @@
 import furHatUrl from "../assets/newyear/furhat.webp";
+import { createPortal } from "react-dom";
+import ThiefBadge from "../components/ThiefBadge";
+import AboutHat from "../components/AboutHat";
+import SpeedBadge from "../components/SpeedBadge";
+import { type Achievement, unlockAchievement, useAchievements } from "../session/achievements";
 import { isPauseAtHomeEnabled, setPauseAtHomeEnabled } from "../session/homePause";
 import {
   inNewYearWindow,
   isNewYearDecorEnabledByUser,
+  NEW_YEAR_PARTS,
+  type NewYearPart,
   newYearButtonWear,
   newYearPartEnabled,
   setNewYearButtonWear,
@@ -95,6 +102,7 @@ export type SettingsSection =
   | "personalization"
   | "displayScale"
   | "serverListView"
+  | "newYear"
   | "advanced"
   | "support"
   | "about";
@@ -317,11 +325,9 @@ export default function SettingsScreen({
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => getSavedTheme());
   const [newYearDecorEnabled, setNewYearDecorEnabledState] = useState(isNewYearDecorEnabledByUser);
   const [buttonWear, setButtonWear] = useState(newYearButtonWear);
-  const [newYearParts, setNewYearParts] = useState(() => ({
-    snow: newYearPartEnabled("snow"),
-    logo: newYearPartEnabled("logo"),
-    outfit: newYearPartEnabled("outfit"),
-  }));
+  const [newYearParts, setNewYearParts] = useState(
+    () => Object.fromEntries(NEW_YEAR_PARTS.map((part) => [part, newYearPartEnabled(part)])) as Record<NewYearPart, boolean>,
+  );
   const newYearDecorActive = useNewYearDecor();
   // The switch shows in the holidays, or while the decor is on by the server.
   const newYearDecorRelevant = inNewYearWindow() || newYearDecorActive;
@@ -1099,6 +1105,8 @@ export default function SettingsScreen({
   const topTitle =
     section === "displayScale"
       ? t("display_and_text_scale_title")
+      : section === "newYear"
+      ? t("newyear_decor_title")
       : section === "serverListView"
       ? t("server_list_view_title")
       : section === "personalization"
@@ -1113,7 +1121,7 @@ export default function SettingsScreen({
 
   const handleTopBack = () => {
     if (section === "main") onBack();
-    else if (section === "displayScale" || section === "serverListView") {
+    else if (section === "displayScale" || section === "serverListView" || section === "newYear") {
       goToSection("personalization");
     }
     else goToSection("main");
@@ -1302,82 +1310,39 @@ export default function SettingsScreen({
               </div>
             </div>
 
-            {/* New Year decor: only while the holidays (or the server) can
-                turn it on; off removes snow, garland and countdown. */}
+            {/* New Year decor: its own section, while the holidays (or the
+                server) can turn it on. */}
             {newYearDecorRelevant && (
-              <div className="settings-card">
-                <button
-                  type="button"
-                  className="display-text-style-row"
-                  onClick={() => {
-                    const next = !newYearDecorEnabled;
-                    setNewYearDecorEnabled(next);
-                    setNewYearDecorEnabledState(next);
-                  }}
+              <button
+                type="button"
+                className="display-scale-nav"
+                onClick={() => goToSection("newYear")}
+              >
+                <span className="display-scale-nav__icon display-scale-nav__icon--newyear" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                    <path d="M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10" />
+                    <path d="M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5M3.6 10.2 6.8 9.4 6 6.2M17.2 17.8l.8-3.2 3.2.8M3.6 13.8l3.2.8-.8 3.2M17.2 6.2l.8 3.2 3.2-.8" />
+                  </svg>
+                </span>
+                <span className="display-scale-nav__copy">
+                  <span className="display-scale-nav__title">{t("newyear_decor_title")}</span>
+                  <span className="display-scale-nav__description">{t("newyear_decor_description")}</span>
+                </span>
+                <svg
+                  className="display-scale-nav__chevron"
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
                 >
-                  <span className="display-text-style-row__copy">
-                    <span>{t("newyear_decor_title")}</span>
-                    <small>{t("newyear_decor_description")}</small>
-                  </span>
-                  <span
-                    className={`settings-switch ${newYearDecorEnabled ? "settings-switch--on" : ""}`}
-                    role="switch"
-                    aria-checked={newYearDecorEnabled}
-                  >
-                    <span className="settings-switch__thumb" />
-                  </span>
-                </button>
-                {newYearDecorEnabled &&
-                  (["snow", "logo", "outfit"] as const).map((part) => (
-                    <button
-                      key={part}
-                      type="button"
-                      className="display-text-style-row newyear-part"
-                      onClick={() => {
-                        const next = !newYearParts[part];
-                        setNewYearPartEnabled(part, next);
-                        setNewYearParts((current) => ({ ...current, [part]: next }));
-                      }}
-                    >
-                      <span className="display-text-style-row__copy">
-                        <span>{t(`newyear_part_${part}`)}</span>
-                        <small>{t(`newyear_part_${part}_description`)}</small>
-                      </span>
-                      <span
-                        className={`settings-switch ${newYearParts[part] ? "settings-switch--on" : ""}`}
-                        role="switch"
-                        aria-checked={newYearParts[part]}
-                      >
-                        <span className="settings-switch__thumb" />
-                      </span>
-                    </button>
-                  ))}
-                {newYearDecorEnabled && newYearParts.outfit && (
-                  <div className="newyear-wear">
-                    <span className="newyear-wear__title">{t("newyear_wear_title")}</span>
-                    <div className="settings-chips">
-                      {(["scarf", "hat", "furhat"] as const).map((option) => (
-                        <button
-                          key={option}
-                          type="button"
-                          className={`settings-chip ${buttonWear === option ? "settings-chip--active" : ""}`}
-                          onClick={() => {
-                            setNewYearButtonWear(option);
-                            setButtonWear(option);
-                          }}
-                        >
-                          <span className="chip-flag">{{ scarf: "🧣", hat: "🧶", furhat: "🎅" }[option]}</span>
-                          {t(
-                            ({ scarf: "newyear_wear_scarf", hat: "newyear_wear_hat", furhat: "newyear_wear_furhat" } as const)[
-                              option
-                            ],
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </button>
             )}
 
             {/* Android-style navigation card: scale controls live on their
@@ -1507,6 +1472,92 @@ export default function SettingsScreen({
                   </button>
                 </div>
               </div>
+            )}
+          </>
+        )}
+
+        {s === "newYear" && (
+          <>
+            <div className="settings-card">
+              <button
+                type="button"
+                className="display-text-style-row"
+                onClick={() => {
+                  const next = !newYearDecorEnabled;
+                  setNewYearDecorEnabled(next);
+                  setNewYearDecorEnabledState(next);
+                }}
+              >
+                <span className="display-text-style-row__copy">
+                  <span>{t("newyear_decor_title")}</span>
+                  <small>{t("newyear_decor_description")}</small>
+                </span>
+                <span
+                  className={`settings-switch ${newYearDecorEnabled ? "settings-switch--on" : ""}`}
+                  role="switch"
+                  aria-checked={newYearDecorEnabled}
+                >
+                  <span className="settings-switch__thumb" />
+                </span>
+              </button>
+            </div>
+            {newYearDecorEnabled && (
+              <>
+                <div className="display-scale-section-label">{t("newyear_parts_title")}</div>
+                <div className="settings-card">
+                  {NEW_YEAR_PARTS.map((part) => (
+                    <button
+                      key={part}
+                      type="button"
+                      className="display-text-style-row newyear-part"
+                      onClick={() => {
+                        const next = !newYearParts[part];
+                        setNewYearPartEnabled(part, next);
+                        setNewYearParts((current) => ({ ...current, [part]: next }));
+                      }}
+                    >
+                      <span className="display-text-style-row__copy">
+                        <span>{t(`newyear_part_${part}`)}</span>
+                        <small>{t(`newyear_part_${part}_description`)}</small>
+                      </span>
+                      <span
+                        className={`settings-switch ${newYearParts[part] ? "settings-switch--on" : ""}`}
+                        role="switch"
+                        aria-checked={newYearParts[part]}
+                      >
+                        <span className="settings-switch__thumb" />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                {newYearParts.outfit && (
+                  <>
+                    <div className="display-scale-section-label">{t("newyear_wear_title")}</div>
+                    <div className="settings-card newyear-wear">
+                      <div className="settings-chips">
+                        {(["scarf", "hat", "furhat"] as const).map((option) => (
+                          <button
+                            key={option}
+                            type="button"
+                            className={`settings-chip ${buttonWear === option ? "settings-chip--active" : ""}`}
+                            onClick={() => {
+                              setNewYearButtonWear(option);
+                              setButtonWear(option);
+                            }}
+                          >
+                            <span className="chip-flag">{{ scarf: "🧣", hat: "🧶", furhat: "🎅" }[option]}</span>
+                            {t(
+                              ({ scarf: "newyear_wear_scarf", hat: "newyear_wear_hat", furhat: "newyear_wear_furhat" } as const)[
+                                option
+                              ],
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+              </>
             )}
           </>
         )}
@@ -2072,9 +2123,10 @@ export default function SettingsScreen({
         {s === "about" && (
           <div className="about-zoom">
             <div className="about-header">
+              <div className={`about-logo-wrap ${newYearDecorActive && newYearParts.outfit ? "about-logo-wrap--hat" : ""}`}>
               <button
                 type="button"
-                className={`about-logo-button ${newYearDecorActive ? "about-logo-button--hat" : ""}`}
+                className="about-logo-button"
                 onPointerDown={startDiagnosticHold}
                 onPointerUp={clearDiagnosticHold}
                 onPointerCancel={clearDiagnosticHold}
@@ -2082,11 +2134,12 @@ export default function SettingsScreen({
                 aria-label="ToBeVPN"
               >
                 <img src={brandLogo} alt="" className="about-logo" draggable={false} />
-                {newYearDecorActive && (
-                  // New Year: the logo in a Santa hat.
-                  <img src={furHatUrl} alt="" className="about-logo-hat" draggable={false} />
-                )}
               </button>
+              {newYearDecorActive && newYearParts.outfit && (
+                // New Year: the logo in a Santa hat (pull it off: a hand puts it back).
+                <AboutHat />
+              )}
+              </div>
               <div className="about-name">ToBeVPN</div>
               <div className="about-slogan">{t("about_slogan")}</div>
             </div>
@@ -2227,6 +2280,7 @@ function SettingsAccountCard({
 
   return (
     <div className={`settings-account settings-account--${tier}`}>
+      <AccountAchievements />
       <div className="settings-account__left">
         <div className="settings-account__avatar">
           <div className="settings-account__avatar-inner">
@@ -2782,4 +2836,186 @@ function scrollParentOf(element: HTMLElement): HTMLElement | null {
     if (overflowY === "auto" || overflowY === "scroll") return node;
   }
   return null;
+}
+
+/**
+ * The achievements had: a gold badge in the account card's corner (once
+ * there is one), opening their list.
+ */
+function AccountAchievements() {
+  const achievements = useAchievements();
+  const [open, setOpen] = useState(false);
+  const [winking, setWinking] = useState(false);
+  const [turning, setTurning] = useState(false);
+  const [santaEarned, setSantaEarned] = useState(false);
+  // Santa already in the list when the window opened: shown at once; found
+  // now, he unfolds into the list after his turn.
+  const [santaRevealed, setSantaRevealed] = useState(true);
+  const [foundNow, setFoundNow] = useState(false);
+  if (achievements.length === 0) return null;
+  // The date in figures, without the year: 01.12.
+  const dateFormat = new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "2-digit" });
+  return (
+    <>
+      <button
+        type="button"
+        className="settings-account__achievements"
+        onClick={() => {
+          setSantaRevealed(achievements.some((a) => a.id === "santa"));
+          setOpen(true);
+        }}
+        aria-label={t("achievements_title")}
+      >
+        {/* The achievements as such (each one in the list has its own badge). */}
+        <AchievementsMark />
+      </button>
+      {open &&
+        createPortal(
+          <div className="dialog-overlay" onClick={() => setOpen(false)}>
+            <div className="dialog dialog--achievements" onClick={(e) => e.stopPropagation()}>
+              <button type="button" className="achievements-x" onClick={() => setOpen(false)} aria-label={t("achievements_close")}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+              {/* Santa: tap him and he winks; the first time, an achievement. */}
+              <button
+                type="button"
+                className="achievements-header__mark"
+                onClick={() => {
+                  // He winks, then turns round; only then (the first time)
+                  // the achievement slides in at the top and into the list.
+                  const isNew = unlockAchievement("santa");
+                  setWinking(true);
+                  window.setTimeout(() => setWinking(false), 380);
+                  window.setTimeout(() => setTurning(true), 400);
+                  window.setTimeout(() => setTurning(false), 1120);
+                  if (isNew) {
+                    window.setTimeout(() => setSantaEarned(true), 1120);
+                    window.setTimeout(() => {
+                      setFoundNow(true);
+                      setSantaRevealed(true);
+                    }, 1370);
+                    window.setTimeout(() => setSantaEarned(false), 5620);
+                  }
+                }}
+                aria-label="Santa"
+              >
+                <span className={`achievements-header__santa ${turning ? "achievements-header__santa--turning" : ""}`}>
+                  <AchievementsMark large winking={winking} />
+                </span>
+              </button>
+              <div className="dialog__title">{t("achievements_title")}</div>
+              <div className="achievements-header__count">
+                {tf("achievements_count", achievements.filter((a) => santaRevealed || a.id !== "santa").length)}
+              </div>
+              <div className="achievements-list">
+                {achievements.map((achievement) =>
+                  achievement.id === "santa" && !santaRevealed ? null : (
+                    <AchievementItem
+                      key={achievement.id}
+                      achievement={achievement}
+                      dateFormat={dateFormat}
+                      fresh={achievement.id === "santa" && foundNow}
+                    />
+                  ),
+                )}
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+      {createPortal(
+        // "You found Santa": the same card as in the list, sliding in from the top.
+        <div className={`newyear-achievement achievements-list__item ${santaEarned ? "newyear-achievement--shown" : ""}`} role="status" aria-live="polite">
+          <AchievementsMark winking={false} size={38} />
+          <span className="achievements-list__copy">
+            <span className="achievements-list__title">{t("achievement_santa_title")}</span>
+            <span className="achievements-list__text">{t("achievement_santa_text")}</span>
+          </span>
+        </div>,
+        document.body,
+      )}
+    </>
+  );
+}
+
+/** An achievement in the list: its badge, title, description and the date it was earned. */
+function AchievementItem({
+  achievement,
+  dateFormat,
+  fresh = false,
+}: {
+  achievement: Achievement;
+  dateFormat: Intl.DateTimeFormat;
+  /** Just found: it unfolds into the list. */
+  fresh?: boolean;
+}) {
+  const santa = achievement.id === "santa";
+  return (
+    <div className={`achievements-list__item ${fresh ? "achievements-list__item--fresh" : ""}`}>
+      {/* Every badge in the same slot, so the text starts at one line; Santa
+          (lighter, with air round him) drawn larger in it. */}
+      <span className="achievements-list__badge">
+        {santa ? (
+          <AchievementsMark size={47} />
+        ) : achievement.id === "speed" ? (
+          <SpeedBadge size={40} />
+        ) : achievement.id === "hat" ? (
+          <img src={furHatUrl} alt="" className="achievements-hat-badge" />
+        ) : (
+          <ThiefBadge size={40} />
+        )}
+      </span>
+      <span className="achievements-list__copy">
+        <span className="achievements-list__title">{t(`achievement_${achievement.id}_title`)}</span>
+        <span className="achievements-list__text">{t(`achievement_${achievement.id}_text`)}</span>
+        {achievement.earnedAt > 0 && (
+          <span className="achievements-list__date">{dateFormat.format(new Date(achievement.earnedAt))}</span>
+        )}
+      </span>
+    </div>
+  );
+}
+
+/** The New Year achievements' mark: Santa's face (our own drawing), on its own. */
+function AchievementsMark({ large = false, winking = false, size: given }: { large?: boolean; winking?: boolean; size?: number }) {
+  const size = given ?? (large ? 84 : 30);
+  return (
+    <span
+      className={`achievements-mark ${large ? "achievements-mark--large" : ""}`}
+      style={given ? { width: given, height: given } : undefined}
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 40 40" width={size} height={size}>
+        {/* A fluffy beard: puffs along a U, a wavy edge (not a smooth oval). */}
+        <ellipse cx="20" cy="26" rx="10" ry="7" fill="#ffffff" />
+        <circle cx="10.2" cy="22.5" r="3.0" fill="#ffffff" />
+        <circle cx="10.8" cy="27.0" r="3.3" fill="#ffffff" />
+        <circle cx="13.0" cy="30.8" r="3.4" fill="#ffffff" />
+        <circle cx="16.4" cy="33.4" r="3.4" fill="#ffffff" />
+        <circle cx="20.0" cy="34.6" r="3.6" fill="#ffffff" />
+        <circle cx="23.6" cy="33.4" r="3.4" fill="#ffffff" />
+        <circle cx="27.0" cy="30.8" r="3.4" fill="#ffffff" />
+        <circle cx="29.2" cy="27.0" r="3.3" fill="#ffffff" />
+        <circle cx="29.8" cy="22.5" r="3.0" fill="#ffffff" />
+        <ellipse cx="20" cy="21" rx="8.5" ry="7" fill="#f6c9a5" />
+        <circle cx="14.5" cy="23" r="2" fill="rgba(232,96,96,0.45)" />
+        <circle cx="25.5" cy="23" r="2" fill="rgba(232,96,96,0.45)" />
+        <circle cx="16.8" cy="20.5" r="1.1" fill="#3a2516" />
+        {winking ? (
+          <path d="M21.6 20.3Q23.2 21.9 24.8 20.3" fill="none" stroke="#3a2516" strokeWidth="0.9" strokeLinecap="round" />
+        ) : (
+          <circle cx="23.2" cy="20.5" r="1.1" fill="#3a2516" />
+        )}
+        <ellipse cx="16.8" cy="26" rx="3.6" ry="1.9" transform="rotate(14 16.8 26)" fill="#ffffff" />
+        <ellipse cx="23.2" cy="26" rx="3.6" ry="1.9" transform="rotate(-14 23.2 26)" fill="#ffffff" />
+        {/* As he winks, a lopsided smile: up on the winking side. */}
+        {winking && <path d="M18.4 29Q21.6 30.7 24.4 27.4Q21.6 29.5 18.4 29Z" fill="#a8323a" stroke="#7a1f26" strokeWidth="0.5" strokeLinejoin="round" />}
+        <path d="M9.5 16Q13 3 24 4Q32 5 33 13L30.5 16Z" fill="#d7263d" />
+        <circle cx="33" cy="14" r="3" fill="#ffffff" />
+        <rect x="8" y="14.5" width="24" height="5" rx="2.5" fill="#ffffff" />
+      </svg>
+    </span>
+  );
 }

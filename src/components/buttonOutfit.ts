@@ -62,11 +62,11 @@ const GARMENTS: Record<ButtonWear, Garment> = {
   // down the right.
   furhat: {
     url: furHatUrl,
-    // The reference's box made a fifth smaller about where it sits on the
-    // button, so it stays clear of the name in the top bar.
-    x: -0.5393,
-    y: -1.6690,
-    width: 1.9206,
+    // As on the phone: wider than tall, so its trim wraps the button's top
+    // (it is otherwise the reference's box, a fifth smaller), a little right.
+    x: -0.644,
+    y: -1.669,
+    width: 2.37,
     height: 1.9206,
     shadowX: -0.008,
     shadowY: 0.0323,
@@ -133,10 +133,19 @@ export class ButtonOutfit {
     // and a blur of that standard deviation). Canvas shadows, not a canvas
     // filter: WebKit (the app's webview on Linux and macOS) has no filter.
     // Shadow offset and blur are in canvas pixels, not the scaled units.
+    // The shadow only on the button it is worn on (round it, on a light
+    // theme, it showed as a grey halo along the whole outline): drawn
+    // clipped to the button, then the garment over it without one.
+    c.save();
+    c.beginPath();
+    c.arc(0, 0, r, 0, Math.PI * 2);
+    c.clip();
     c.shadowColor = `rgba(0, 0, 0, ${garment.shadow})`;
     c.shadowOffsetX = r * garment.shadowX * ratio;
     c.shadowOffsetY = r * garment.shadowY * ratio;
     c.shadowBlur = r * garment.blur * 2 * ratio;
+    c.drawImage(image, r * garment.x, r * garment.y, r * garment.width, r * garment.height);
+    c.restore();
     c.drawImage(image, r * garment.x, r * garment.y, r * garment.width, r * garment.height);
     return canvas;
   }

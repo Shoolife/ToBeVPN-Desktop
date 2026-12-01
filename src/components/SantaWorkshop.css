@@ -107,3 +107,50 @@
   /* Unfolding: first the room opens, then the note fades in. */
   transition: height 520ms cubic-bezier(0.4, 0, 0.2, 1), opacity 380ms ease 320ms;
 }
+
+/* The achievement just earned (SantaWorkshop.tsx): the same card as in the
+   achievements' list (achievements-list__item, SettingsScreen.css), solid,
+   sliding in from the top of the window; then gone again. */
+.newyear-achievement {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  z-index: 10000;
+  width: max-content;
+  max-width: min(440px, calc(100vw - 32px));
+  padding: 8px 16px 8px 8px !important;
+  background: var(--surface-2, var(--surface)) !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 222, 172, 0.45),
+    0 10px 28px rgba(0, 0, 0, 0.28) !important;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -160%);
+  transition:
+    transform 500ms cubic-bezier(0.4, 0, 1, 1),
+    opacity 400ms ease;
+}
+
+.newyear-achievement--shown {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  transition:
+    transform 650ms cubic-bezier(0, 0, 0.2, 1),
+    opacity 450ms ease;
+}
+
+:root[data-theme="light"] .newyear-achievement {
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 168, 132, 0.4),
+    0 10px 28px rgba(0, 0, 0, 0.18) !important;
+}
+
+/* Wide and low: the description on one line, a smaller badge. */
+.newyear-achievement .newyear-achievement__badge {
+  width: 38px;
+  height: 38px;
+}
+
+.newyear-achievement .achievements-list__date {
+  margin-top: 4px;
+}
