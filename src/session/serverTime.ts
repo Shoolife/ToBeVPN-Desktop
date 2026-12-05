@@ -20,8 +20,25 @@ let savedOffset = (() => {
   }
 })();
 
+// Development only: a time travel for the New Year, to see the holidays as
+// users will (VITE_NEWYEAR_TIME="2026-12-31 23:59:30", the computer's local
+// time). The clock runs on from that moment; see season.ts for the rest.
+const travel = (() => {
+  if (!import.meta.env.DEV) return null;
+  const raw = import.meta.env.VITE_NEWYEAR_TIME as string | undefined;
+  if (!raw) return null;
+  const at = new Date(raw.replace(" ", "T")).getTime();
+  return Number.isFinite(at) ? { at, mono: performance.now() } : null;
+})();
+
+/** Development: a time travel is on (the "as if December" preview is off then). */
+export function newYearTimeTravel(): boolean {
+  return travel !== null;
+}
+
 /** The server's time now (ms since the epoch), as best known. */
 export function serverNowMs(): number {
+  if (travel) return travel.at + (performance.now() - travel.mono);
   if (anchorMono) return anchorServer + (performance.now() - anchorMono);
   return Date.now() + savedOffset;
 }

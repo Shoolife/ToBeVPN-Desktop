@@ -16,6 +16,7 @@ import {
   useAnnouncementsFeed,
   type AnnouncementsError,
 } from "../session/announcements";
+import { requestOpenYearSummary } from "../session/yearSummary";
 import "./NotificationsScreen.css";
 
 // The announcements feed (bell on Home) and one announcement, as on Android.
@@ -34,6 +35,11 @@ export default function NotificationsScreen({
   onBack: () => void;
   onOpenPlans: () => void;
 }) {
+  // «Открыть итоги года»: back to Home, which opens the summary.
+  const onOpenYearSummary = () => {
+    requestOpenYearSummary();
+    onBack();
+  };
   const [openId, setOpenId] = useState<string | null>(null);
   // The view that is leaving, kept for one cross-fade (as Settings sections
   // and App screens do): null is the feed, a string an announcement.
@@ -64,7 +70,7 @@ export default function NotificationsScreen({
     view === null ? (
       <NotificationsFeed onBack={onBack} onOpen={(id) => show(id)} />
     ) : (
-      <NotificationDetail id={view} onBack={() => show(null)} onOpenPlans={onOpenPlans} />
+      <NotificationDetail id={view} onBack={() => show(null)} onOpenPlans={onOpenPlans} onOpenYearSummary={onOpenYearSummary} />
     );
   const keyOf = (view: string | null) => (view === null ? "feed" : `detail:${view}`);
 
@@ -199,10 +205,12 @@ function NotificationDetail({
   id,
   onBack,
   onOpenPlans,
+  onOpenYearSummary,
 }: {
   id: string;
   onBack: () => void;
   onOpenPlans: () => void;
+  onOpenYearSummary: () => void;
 }) {
   const [state, setState] = useState<DetailState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -275,7 +283,7 @@ function NotificationDetail({
             {/* Plain text; line breaks kept by white-space: pre-wrap. */}
             <div className="notif-detail__body">{state.detail.body ?? state.detail.preview ?? ""}</div>
           </div>
-          <DetailAction detail={state.detail} onOpenPlans={onOpenPlans} />
+          <DetailAction detail={state.detail} onOpenPlans={onOpenPlans} onOpenYearSummary={onOpenYearSummary} />
         </ScrollEdgeAffordance>
       )}
     </div>
@@ -287,7 +295,22 @@ function NotificationDetail({
  * to the system (browser, or Telegram for t.me). Anything else, an empty
  * label or a bad link shows just the text.
  */
-function DetailAction({ detail, onOpenPlans }: { detail: NotificationDetailDto; onOpenPlans: () => void }) {
+function DetailAction({
+  detail,
+  onOpenPlans,
+  onOpenYearSummary,
+}: {
+  detail: NotificationDetailDto;
+  onOpenPlans: () => void;
+  onOpenYearSummary: () => void;
+}) {
+  if (detail.action === "year_summary") {
+    return (
+      <button type="button" className="notif-primary-button notif-detail__action" onClick={onOpenYearSummary}>
+        {t("notification_open_year_summary")}
+      </button>
+    );
+  }
   if (detail.action === "plans") {
     return (
       <button type="button" className="notif-primary-button notif-detail__action" onClick={onOpenPlans}>

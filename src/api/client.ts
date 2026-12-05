@@ -45,6 +45,7 @@ import type {
   TvPairCreateRequestDto,
   TvPairCreateResponseDto,
   TvPairStatusDto,
+  YearlyStatsDto,
 } from "./types";
 
 // In production the WebKit webview origin (tauri://localhost) is rejected by
@@ -1029,6 +1030,17 @@ export function activatePromocode(
     method: "POST",
     body: JSON.stringify(req),
   });
+}
+
+// --- The year's summary ---
+
+/**
+ * The account's year from 1 January (UTC) for [year]: always passed, so in
+ * January it is the year gone, not the few days of the new one. The account
+ * from the session (linked to Telegram, else 403).
+ */
+export function getYearlyStats(year: number): Promise<ApiResponse<YearlyStatsDto>> {
+  return request("api/user/stats/yearly", { method: "GET" }, { year });
 }
 
 // --- TV pairing ---

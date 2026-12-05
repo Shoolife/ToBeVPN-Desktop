@@ -69,6 +69,13 @@ import { saveTheme } from "../session/theme";
 import SantaWorkshop from "../components/SantaWorkshop";
 import { useRouterProtection } from "../session/useRouterProtection";
 import MaterialIcon from "../components/MaterialIcon";
+import YearSummary, { YearSummaryChip } from "../components/YearSummary";
+import {
+  loadYearSummary,
+  OPEN_YEAR_SUMMARY_EVENT,
+  takeYearSummaryRequest,
+  yearSummaryDays,
+} from "../session/yearSummary";
 import { dismissPaymentSuccess, usePaymentSuccessVisible } from "../session/notifications";
 import { getCachedProfileDelays } from "../session/serverProbe";
 import { trafficResetText } from "../session/trafficReset";
@@ -366,6 +373,30 @@ export default function HomeScreen({
   // the app was left open over midnight.
   const [newYearOffer, setNewYearOffer] = useState(() => newYearOfferDue(session.userPlan));
   const [santaWorkshop, setSantaWorkshop] = useState(false);
+  // The year's summary: 1–14 January (each at their own midnight), for those
+  // with a subscription. Asked again each second, so at midnight the
+  // countdown gives way to it there and then.
+  const [summaryDays, setSummaryDays] = useState(() => yearSummaryDays());
+  useEffect(() => {
+    const timer = window.setInterval(() => setSummaryDays(yearSummaryDays()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const summaryPaid = session.isLinked && (session.userPlan === "PAID" || session.userPlan === "ADMIN");
+  const yearSummaryChip = summaryDays && summaryPaid;
+  const [yearSummaryOpen, setYearSummaryOpen] = useState(false);
+  // Fetched as soon as the chip shows, so the window opens straight onto it.
+  useEffect(() => {
+    if (yearSummaryChip) void loadYearSummary();
+  }, [yearSummaryChip]);
+  // «Открыть итоги года» from an announcement (any day: it says they are ready).
+  useEffect(() => {
+    const open = () => {
+      if (takeYearSummaryRequest() && getSession().isLinked) setYearSummaryOpen(true);
+    };
+    open();
+    window.addEventListener(OPEN_YEAR_SUMMARY_EVENT, open);
+    return () => window.removeEventListener(OPEN_YEAR_SUMMARY_EVENT, open);
+  }, []);
   useEffect(() => {
     const check = () => setNewYearOffer(newYearOfferDue(session.userPlan));
     check();
@@ -704,7 +735,8 @@ export default function HomeScreen({
             {newYearGarland && <Garland dark={garlandPartnerUrl} light={garlandPartnerLightUrl} />}
           </span>
         </div>
-{newYearDecor && newYearPartEnabled("countdown") && <NewYearCountdown onOpen={() => setSantaWorkshop(true)} />}
+{newYearDecor && newYearPartEnabled("countdown") && !summaryDays && <NewYearCountdown onOpen={() => setSantaWorkshop(true)} />}
+{yearSummaryChip && <YearSummaryChip onOpen={() => setYearSummaryOpen(true)} />}
 <div className="home-topbar__actions">
           <button
             className="home-topbar__btn home-topbar__bell"
@@ -1066,6 +1098,8 @@ export default function HomeScreen({
         </HomeOverlayDialog>
       )}
 
+      {yearSummaryOpen && <YearSummary onClose={() => setYearSummaryOpen(false)} />}
+
       {updateRequired && <UpdateRequiredDialog />}
     </div>
   );
@@ -1078,7 +1112,10 @@ export default function HomeScreen({
  */
 function NewYearCountdown({ onOpen }: { onOpen: () => void }) {
   const [now, setNow] = useState(() => serverNow());
-  const left = nextNewYear(now).getTime() - now.getTime();
+  // The midnight it counts to, fixed: past it, it stays at 00:00:00 (the
+  // chip is replaced within the second) and never jumps to next year's.
+  const [target] = useState(() => nextNewYear());
+  const left = Math.max(0, target.getTime() - now.getTime());
   const lastDay = left <= 86_400_000;
   useEffect(() => {
     const timer = window.setInterval(() => setNow(serverNow()), lastDay ? 1000 : 30_000);

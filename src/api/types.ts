@@ -358,3 +358,37 @@ export interface RemoteConfigDto {
   /** "newyear" turns the New Year decor on, "none" off; absent: by date. */
   season?: string | null;
 }
+
+// --- The year's summary (GET api/user/stats/yearly) ---
+
+export interface YearlyRewardDto {
+  /** "promocode" (the only kind the server gives). */
+  type: string | null;
+  code: string | null;
+  title: string | null;
+  description: string | null;
+  expires_at: string | null;
+  claimed: boolean;
+}
+
+export interface YearlyStatsDto {
+  period_start: string | null;
+  period_end: string | null;
+  registered_at: string | null;
+  days_since_registration: number | null;
+  invited_count: number;
+  referral_rank: number | null;
+  invited_with_purchase_count: number;
+  referral_bonus_days: number;
+  referral_bonus_points: number;
+  applied_promocode_count: number;
+  completed_task_count: number;
+  purchase_count: number;
+  renewal_count: number;
+  spent_by_currency: Record<string, string> | null;
+  traffic_lifetime_bytes: number | null;
+  /** Share of accounts with more traffic (all time), %, rounded up: 5 = the top 5%. */
+  traffic_percentile: number | null;
+  /** The New Year gift (a promo code), from 1 January; null before or for none. */
+  reward: YearlyRewardDto | null;
+}

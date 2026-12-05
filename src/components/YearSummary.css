@@ -1,0 +1,603 @@
+/* «Ваш 2026 с ToBeVPN»: the summary over the whole window (YearSummary.tsx). */
+
+.ys-root {
+  position: fixed;
+  inset: 0;
+  z-index: 190;
+  overflow: hidden;
+  color: #fff;
+  user-select: none;
+  animation: ys-in 320ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.ys-root--closing {
+  animation: ys-out 300ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  pointer-events: none;
+}
+
+@keyframes ys-in {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ys-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: scale(0.95); }
+}
+
+.ys-backdrop,
+.ys-fireworks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* The bars along the top (where one is), the sound and the cross. */
+.ys-top {
+  position: absolute;
+  top: calc(var(--frame-top, 0px) + 10px);
+  left: 14px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 3;
+}
+
+.ys-bars {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+  margin-right: 6px;
+}
+
+.ys-bar {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.25);
+  transition: background 300ms ease;
+}
+
+.ys-bar--on {
+  background: #fff;
+}
+
+.ys-icon {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.9);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.ys-icon:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* The slides side by side; the current one in view. */
+.ys-stage {
+  position: absolute;
+  inset: 0;
+  top: var(--frame-top, 0px);
+  overflow: hidden;
+  perspective: 1200px;
+  cursor: default;
+  touch-action: pan-y;
+}
+
+.ys-track {
+  display: flex;
+  height: 100%;
+  transition: transform 520ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.ys-track--dragging {
+  transition: none;
+}
+
+.ys-slide {
+  flex: 0 0 100%;
+  height: 100%;
+  position: relative;
+  transition: opacity 520ms ease, transform 520ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.ys-slide__content {
+  position: absolute;
+  inset: 0;
+  padding: 56px 28px 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.ys-wait {
+  top: var(--frame-top, 0px);
+  gap: 16px;
+}
+
+.ys-breath {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: ys-breath 2200ms ease-in-out infinite;
+}
+
+@keyframes ys-breath {
+  0%, 100% { transform: scale(0.94); }
+  50% { transform: scale(1.04); }
+}
+
+/* The emoji pops in with a spring, then bobs. */
+.ys-pop {
+  transform: scale(0);
+}
+
+.ys-pop--on {
+  animation: ys-pop 900ms cubic-bezier(0.34, 1.56, 0.64, 1) both, ys-bob 3600ms ease-in-out 900ms infinite;
+}
+
+@keyframes ys-pop {
+  from { transform: scale(0) rotate(-40deg); }
+  to { transform: scale(1) rotate(0); }
+}
+
+@keyframes ys-bob {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-6px) rotate(3deg); }
+}
+
+.ys-emoji {
+  font-size: 64px;
+  line-height: 1.1;
+}
+
+/* A figure in the turquoise-to-gold gradient; the glow once it stands still. */
+.ys-figure {
+  margin-top: 8px;
+  font-size: 76px;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -1px;
+  background: linear-gradient(100deg, #2fe0c0, #8cf5e2 50%, #f5c46b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  white-space: nowrap;
+  filter: drop-shadow(0 0 0 rgba(47, 224, 192, 0));
+  transition: filter 500ms ease;
+}
+
+.ys-figure--glow {
+  filter: drop-shadow(0 0 14px rgba(47, 224, 192, 0.5));
+}
+
+/* «2026», its figures dropping in one by one. */
+.ys-year {
+  display: flex;
+}
+
+.ys-year__digit {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(-120px) rotate(-25deg);
+}
+
+.ys-year__digit--r {
+  transform: translateY(-120px) rotate(25deg);
+}
+
+.ys-year--on .ys-year__digit {
+  animation: ys-drop 800ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(200ms + var(--i) * 140ms);
+}
+
+@keyframes ys-drop {
+  to { opacity: 1; transform: none; }
+}
+
+.ys-title {
+  margin-top: 8px;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: pre-line;
+}
+
+.ys-title--big {
+  font-size: 23px;
+}
+
+.ys-title--small {
+  font-size: 18px;
+}
+
+.ys-word {
+  margin-top: 12px;
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1.15;
+  background: linear-gradient(100deg, #2fe0c0, #8cf5e2 50%, #f5c46b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ys-note {
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.78);
+  white-space: pre-line;
+}
+
+.ys-note--letter {
+  font-size: 15.5px;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+/* The lines rise in one after another. */
+.ys-rise {
+  opacity: 0;
+  transform: translateY(22px);
+}
+
+.ys-rise--on {
+  animation: ys-rise 450ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+
+@keyframes ys-rise {
+  to { opacity: 1; transform: none; }
+}
+
+/* Unfolds smoothly (the guess's answer, the gift's line). */
+.ys-unfold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 500ms cubic-bezier(0.4, 0, 0.2, 1), opacity 400ms ease 120ms;
+  width: 100%;
+}
+
+.ys-unfold--open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.ys-unfold__inner {
+  overflow: hidden;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* The guess. */
+.ys-quiz {
+  margin-top: 12px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.ys-choices {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.ys-choice {
+  min-width: 190px;
+  padding: 11px 26px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 300ms ease, color 300ms ease;
+}
+
+.ys-choice:not(:disabled):hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.ys-choice:disabled {
+  cursor: default;
+}
+
+.ys-choice--right {
+  background: rgba(46, 189, 107, 0.85);
+}
+
+.ys-choice--wrong {
+  background: rgba(224, 72, 94, 0.8);
+}
+
+.ys-choice--dim {
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.ys-guess-line {
+  margin-top: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #f5c46b;
+}
+
+.ys-guess-line--right {
+  color: #7cf0a8;
+}
+
+/* The user's photo in a gold ring, the emoji on its corner. */
+.ys-avatar {
+  position: relative;
+  width: 104px;
+  height: 104px;
+}
+
+.ys-avatar__ring {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  padding: 4px;
+  box-sizing: border-box;
+  background: linear-gradient(135deg, #f5c46b, #fff3c9 50%, #2fe0c0);
+}
+
+.ys-avatar__ring img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  background: #0b1e3f;
+}
+
+.ys-avatar__emoji {
+  position: absolute;
+  right: -8px;
+  bottom: -6px;
+  font-size: 32px;
+}
+
+/* The last slide: the thanks, then the gift in their place. */
+.ys-last {
+  position: absolute;
+  inset: 0;
+}
+
+.ys-last__thanks {
+  position: absolute;
+  inset: 0;
+  transition: opacity 250ms ease, transform 250ms ease;
+}
+
+.ys-last__thanks--gone {
+  opacity: 0;
+  transform: scale(0.92);
+  pointer-events: none;
+}
+
+.ys-last__thanks .ys-slide__content > * {
+  opacity: 0;
+}
+
+.ys-last__thanks--on .ys-slide__content > * {
+  animation: ys-rise 600ms cubic-bezier(0.34, 1.3, 0.64, 1) both;
+}
+
+.ys-happy {
+  margin-top: 10px;
+  font-size: 28px;
+  font-weight: 900;
+  background: linear-gradient(90deg, #f5c46b 0%, #fff3c9 25%, #f5c46b 50%, #fff3c9 75%, #f5c46b 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ys-shimmer 2200ms linear infinite;
+}
+
+.ys-last__thanks--on .ys-happy {
+  animation: ys-rise 600ms cubic-bezier(0.34, 1.3, 0.64, 1) both, ys-shimmer 2200ms linear infinite;
+}
+
+@keyframes ys-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+.ys-bottom {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ys-btn {
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: #f5c46b;
+  color: #3a1a04;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 300ms ease, filter 150ms ease;
+}
+
+.ys-btn:not(:disabled):hover {
+  filter: brightness(1.08);
+}
+
+.ys-btn:disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+
+.ys-btn--outline {
+  background: transparent;
+  color: #f5c46b;
+  box-shadow: inset 0 0 0 1.5px #f5c46b;
+}
+
+.ys-btn--text {
+  min-height: 36px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 500;
+}
+
+.ys-btn--received {
+  background: #2ebd6b;
+  color: #fff;
+  opacity: 1;
+}
+
+.ys-btn--auto {
+  align-self: center;
+  padding: 10px 26px;
+}
+
+.ys-spinner {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(58, 26, 4, 0.25);
+  border-top-color: #3a1a04;
+  animation: ys-spin 800ms linear infinite;
+}
+
+@keyframes ys-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* The gift. */
+.ys-gift {
+  position: absolute;
+  inset: 0;
+  animation: ys-gift-in 700ms cubic-bezier(0.34, 1.4, 0.64, 1) 150ms both;
+}
+
+@keyframes ys-gift-in {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+
+.ys-gift__content {
+  padding-bottom: 130px;
+}
+
+.ys-gift__emoji {
+  font-size: 84px;
+  line-height: 1.1;
+  animation: ys-hop 1800ms ease-in-out infinite;
+}
+
+@keyframes ys-hop {
+  0%, 100% { transform: translateY(0) rotate(-5deg); }
+  50% { transform: translateY(-14px) rotate(5deg); }
+}
+
+.ys-gift__kicker {
+  margin-top: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.ys-gift__name {
+  margin-top: 6px;
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.2;
+  background: linear-gradient(90deg, #f5c46b, #fff3c9, #f5c46b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ys-gift__text {
+  margin-top: 8px;
+  font-size: 15.5px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.ys-gift__code {
+  margin-top: 16px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.ys-gift__code:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.ys-gift__until {
+  margin-top: 8px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.ys-gift__line {
+  margin-top: 14px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ys-gift__line--gold { color: #f5c46b; }
+.ys-gift__line--green { color: #7cf0a8; }
+.ys-gift__line--red { color: #ff8a9a; }
+
+/* The chip on Home: a slow golden shimmer across it. */
+.ys-chip {
+  background-image: linear-gradient(100deg, transparent 30%, rgba(245, 196, 107, 0.28) 50%, transparent 70%);
+  background-size: 250% 100%;
+  animation: ys-chip-shimmer 2600ms linear infinite;
+}
+
+@keyframes ys-chip-shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ys-pop--on,
+  .ys-gift__emoji,
+  .ys-breath,
+  .ys-chip {
+    animation: none;
+  }
+}

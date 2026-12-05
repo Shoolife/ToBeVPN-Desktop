@@ -57,6 +57,11 @@ export function unlockThiefAchievement(): boolean {
 }
 
 /** React: the achievements had, re-rendering when one is earned. */
+/** The achievements had, as they are now. */
+export function getAchievements(): Achievement[] {
+  return snapshot;
+}
+
 export function useAchievements(): Achievement[] {
   return useSyncExternalStore(
     (listener) => {
