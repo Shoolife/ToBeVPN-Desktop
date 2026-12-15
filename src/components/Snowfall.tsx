@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import snowWasmUrl from "../snow/snow.wasm?url";
+import { hasAchievement, unlockAndAnnounce } from "../session/achievements";
 import { ButtonOutfit } from "./buttonOutfit";
 import { NEW_YEAR_FRESH_EVENT, newYearButtonWear, newYearPartEnabled } from "../session/season";
 import "./Snowfall.css";
@@ -40,6 +41,26 @@ interface SnowExports {
   snow_call_truck(): void;
   snow_shake(index: number, share: number): void;
 }
+
+/** «Snow clearer» (as on the phone): checked a few times a second. */
+const SWEEP_CHECK_MS = 300;
+/** At least this many cards on screen (the power button does not count). */
+const SWEEP_MIN_BLOCKS = 3;
+/** The snow on all the blocks together (mean depths, px) worth sweeping: a few minutes of snowfall. */
+const SWEEP_LOADED = 3;
+/** Swept: at most this share of the most snow left on them all together… */
+const SWEEP_CLEAN_SHARE = 0.25;
+/** …each block having lost at least half of its own… */
+const SWEEP_BLOCK_LEFT_SHARE = 0.5;
+/** …unless it only ever held a dusting (px). */
+const SWEEP_BLOCK_FRESH = 0.3;
+
+/** The surfaces' places re-read from the page at least this often (ms)… */
+const MEASURE_EVERY_MS = 250;
+/** …and every frame for this long after a scroll, a press or a resize. */
+const MEASURE_AFTER_EVENT_MS = 600;
+/** Not the focused window: the snow drawn at half the frame rate. */
+const UNFOCUSED_FRAME_MS = 32;
 
 const PARTICLE_STRIDE = 7;
 const PILE_STRIDE = 3;
@@ -818,7 +839,25 @@ export default function Snowfall({ hostRef }: Props) {
      * power button, 1 the window's bottom, 2… the cards in page order. One
      * out of sight is hidden, its snow kept for when it comes back.
      */
-    const feedSurfaces = (snowApi: SnowExports) => {
+    // The cards on screen this frame (for «Snow clearer»; not the button's dome).
+    let shownRaised: number[] = [];
+    /**
+     * Where the surfaces are, measured from the page only when it may have
+     * moved (a scroll, a press, a resize: for a moment after each) and a few
+     * times a second besides; every other frame reuses it. Reading the
+     * layout (and above all each card's computed style) every frame kept the
+     * page's engine busy and its memory churning.
+     */
+    interface SurfaceBox { slot: number; shape: number; a: number; b: number; c: number; max: number; radius: number }
+    let measured: { boxes: SurfaceBox[]; count: number } | null = null;
+    let measuredAt = 0;
+    let measureUntil = 0;
+    let radii = new WeakMap<HTMLElement, number>();
+    const remeasure = () => {
+      measureUntil = performance.now() + MEASURE_AFTER_EVENT_MS;
+    };
+    const measureSurfaces = (): { boxes: SurfaceBox[]; count: number } => {
+      const boxes: SurfaceBox[] = [];
       const origin = host.getBoundingClientRect();
       // The power button's dome takes a snow cap, unless a hat sits on it
       // (the scarf leaves its top bare). Its box includes its CSS scale,
@@ -827,38 +866,98 @@ export default function Snowfall({ hostRef }: Props) {
       const powerBox = power?.getBoundingClientRect();
       const hatOn = newYearPartEnabled("outfit") && newYearButtonWear() !== "scarf";
       if (!hatOn && powerBox && powerBox.width > 0) {
-        snowApi.snow_surface(
-          0,
-          1,
-          powerBox.left - origin.left + powerBox.width / 2,
-          powerBox.top - origin.top + powerBox.height / 2,
-          powerBox.width / 2,
-          9,
-          0,
-        );
-      } else {
-        snowApi.snow_surface_hide(0);
+        boxes.push({
+          slot: 0,
+          shape: 1,
+          a: powerBox.left - origin.left + powerBox.width / 2,
+          b: powerBox.top - origin.top + powerBox.height / 2,
+          c: powerBox.width / 2,
+          max: 9,
+          radius: 0,
+        });
       }
-      snowApi.snow_surface(1, 2, 0, height, width, 22, 0);
       const viewport = host.querySelector<HTMLElement>(".home-content");
       const visibleTop = viewport ? viewport.getBoundingClientRect().top - origin.top : 0;
       const cards = host.querySelectorAll<HTMLElement>(".home-card");
       cards.forEach((card, k) => {
-        const slot = 2 + k;
         const r = card.getBoundingClientRect();
         const top = r.top - origin.top;
-        if (r.width <= 0 || top < visibleTop || top > height) {
-          snowApi.snow_surface_hide(slot);
-          return;
+        if (r.width <= 0 || top < visibleTop || top > height) return;
+        // The card's corner radius (its style read once), in the same
+        // (scaled) pixels as its box.
+        let own = radii.get(card);
+        if (own === undefined) {
+          own = parseFloat(getComputedStyle(card).borderTopLeftRadius) || 0;
+          radii.set(card, own);
         }
-        // The card's corner radius, in the same (scaled) pixels as its box.
         const scale = card.offsetWidth > 0 ? r.width / card.offsetWidth : 1;
-        const radius = (parseFloat(getComputedStyle(card).borderTopLeftRadius) || 0) * scale;
-        snowApi.snow_surface(slot, 0, r.left - origin.left, top, r.width, 12, radius);
+        boxes.push({ slot: 2 + k, shape: 0, a: r.left - origin.left, b: top, c: r.width, max: 12, radius: own * scale });
       });
-      const count = 2 + cards.length;
-      snowApi.snow_surface_count(count);
-      return count;
+      return { boxes, count: 2 + cards.length };
+    };
+    const feedSurfaces = (snowApi: SnowExports) => {
+      const now = performance.now();
+      if (!measured || now < measureUntil || now - measuredAt > MEASURE_EVERY_MS) {
+        measured = measureSurfaces();
+        measuredAt = now;
+      }
+      shownRaised = [];
+      const shown = new Set<number>();
+      for (const box of measured.boxes) {
+        snowApi.snow_surface(box.slot, box.shape, box.a, box.b, box.c, box.max, box.radius);
+        shown.add(box.slot);
+        // «Snow clearer» counts the cards only, not the power button.
+        if (box.slot >= 2) shownRaised.push(box.slot);
+      }
+      if (!shown.has(0)) snowApi.snow_surface_hide(0);
+      snowApi.snow_surface(1, 2, 0, height, width, 22, 0);
+      for (let slot = 2; slot < measured.count; slot += 1) if (!shown.has(slot)) snowApi.snow_surface_hide(slot);
+      snowApi.snow_surface_count(measured.count);
+      return measured.count;
+    };
+
+    // «Snow clearer»: the blocks on screen had a fair fall of snow, then most
+    // of it was swept off all of them (the pointer, the button). Fresh flakes
+    // keep landing, so "clean" is relative to what lay there.
+    let sweepDone = hasAchievement("sweep");
+    let sweepPeak = 0;
+    let sweepBlocks = "";
+    const sweepBlockPeak = new Map<number, number>();
+    let sweepCheckedAt = 0;
+    const meanSnow = (snowApi: SnowExports, slot: number) => {
+      const n = snowApi.snow_surface_len(slot);
+      if (n <= 0) return 0;
+      const cells = new Float32Array(snowApi.memory.buffer, snowApi.snow_surface_heights_ptr(slot), n);
+      let sum = 0;
+      for (let i = 0; i < n; i += 1) sum += cells[i];
+      return sum / n;
+    };
+    const checkSweep = (snowApi: SnowExports, now: number) => {
+      if (sweepDone || now - sweepCheckedAt < SWEEP_CHECK_MS) return;
+      sweepCheckedAt = now;
+      if (shownRaised.length < SWEEP_MIN_BLOCKS) return;
+      // Other blocks on screen (scrolled, resized): counted afresh.
+      const blocks = shownRaised.join(",");
+      if (blocks !== sweepBlocks) {
+        sweepBlocks = blocks;
+        sweepPeak = 0;
+        sweepBlockPeak.clear();
+      }
+      let total = 0;
+      // Every block swept at least by half (none skipped), not to bare.
+      let everyTouched = true;
+      for (const slot of shownRaised) {
+        const mean = meanSnow(snowApi, slot);
+        total += mean;
+        const peak = Math.max(sweepBlockPeak.get(slot) ?? 0, mean);
+        sweepBlockPeak.set(slot, peak);
+        if (mean > peak * SWEEP_BLOCK_LEFT_SHARE && mean > SWEEP_BLOCK_FRESH) everyTouched = false;
+      }
+      sweepPeak = Math.max(sweepPeak, total);
+      if (sweepPeak >= SWEEP_LOADED && total <= sweepPeak * SWEEP_CLEAN_SHARE && everyTouched) {
+        sweepDone = true;
+        unlockAndAnnounce("sweep");
+      }
     };
 
     const ensureSprites = () => {
@@ -888,6 +987,7 @@ export default function Snowfall({ hostRef }: Props) {
       }
     };
 
+    const driftFills = new Map<string, CanvasGradient>();
     const drawDrift = (c: CanvasRenderingContext2D, cells: Float32Array, from: number, to: number) => {
       const x = (i: number) => cells[i * 3];
       // Light theme (as on the phone): the snow sits on the card's border,
@@ -922,15 +1022,23 @@ export default function Snowfall({ hostRef }: Props) {
         c.fill(path);
         c.restore();
       }
-      const fill = c.createLinearGradient(0, highest, 0, lowest + 1);
-      if (light) {
-        fill.addColorStop(0, "#f6fafe");
-        fill.addColorStop(0.5, "#e9f1fa");
-        fill.addColorStop(1, "#d3e3f4");
-      } else {
-        fill.addColorStop(0, "#ffffff");
-        fill.addColorStop(0.55, "#f1f6fc");
-        fill.addColorStop(1, "#c3d2e4");
+      // The drifts hardly move from frame to frame: their gradients are kept
+      // (by whole pixels) rather than made anew each frame.
+      const key = `${light ? 1 : 0}|${Math.round(highest)}|${Math.round(lowest)}`;
+      let fill = driftFills.get(key);
+      if (!fill) {
+        if (driftFills.size > 256) driftFills.clear();
+        fill = c.createLinearGradient(0, Math.round(highest), 0, Math.round(lowest) + 1);
+        if (light) {
+          fill.addColorStop(0, "#f6fafe");
+          fill.addColorStop(0.5, "#e9f1fa");
+          fill.addColorStop(1, "#d3e3f4");
+        } else {
+          fill.addColorStop(0, "#ffffff");
+          fill.addColorStop(0.55, "#f1f6fc");
+          fill.addColorStop(1, "#c3d2e4");
+        }
+        driftFills.set(key, fill);
       }
       c.fillStyle = fill;
       c.fill(path);
@@ -1108,10 +1216,13 @@ export default function Snowfall({ hostRef }: Props) {
         lastTime = 0;
         return;
       }
+      // Another window in front: half the frames are enough (and half the work).
+      if (lastTime && !document.hasFocus() && time - lastTime < UNFOCUSED_FRAME_MS) return;
       const dt = lastTime ? (time - lastTime) / 1000 : 1 / 60;
       lastTime = time;
       // Frames running late for a while: fewer flakes.
-      slowFrames = dt > 0.028 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
+      // (Not while unfocused: the frames are halved on purpose then.)
+      if (document.hasFocus()) slowFrames = dt > 0.028 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
       if (slowFrames > 45 && density > MIN_FLAKES) {
         density = Math.max(MIN_FLAKES, Math.round(density * 0.85));
         snow.snow_density(density);
@@ -1142,6 +1253,7 @@ export default function Snowfall({ hostRef }: Props) {
         snow.snow_shake(0, 0.9);
       }
       if (newYearPartEnabled("snow")) snow.snow_step(dt);
+      checkSweep(snow, performance.now());
       draw(snow, surfaces);
     };
 
@@ -1165,8 +1277,16 @@ export default function Snowfall({ hostRef }: Props) {
       pointer.active = false;
     };
 
-    const observer = new ResizeObserver(resize);
+    const observer = new ResizeObserver(() => {
+      resize();
+      // Resized: the cards moved, their corners may have changed too.
+      radii = new WeakMap();
+      remeasure();
+    });
     observer.observe(host);
+    // Whatever may move the cards or the button: re-read them for a moment.
+    const moveEvents = ["scroll", "wheel", "pointerdown", "pointerup", "keydown"] as const;
+    for (const name of moveEvents) document.addEventListener(name, remeasure, { capture: true, passive: true });
     window.addEventListener("pointermove", onPointer, { passive: true });
     // Turning on or off jolts the power button: its snow cap flies off.
     const onClick = (event: MouseEvent) => {
@@ -1259,6 +1379,7 @@ export default function Snowfall({ hostRef }: Props) {
       window.removeEventListener("pointermove", onPointer);
       window.removeEventListener("click", onClick, true);
       document.removeEventListener("pointerleave", onLeave);
+      for (const name of moveEvents) document.removeEventListener(name, remeasure, { capture: true });
     };
   }, [hostRef]);
 

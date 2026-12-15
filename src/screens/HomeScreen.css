@@ -317,6 +317,20 @@
   transition: all 300ms ease;
 }
 
+/* The New Year moments (ButtonMoments): drawn over the button's face, inside its circle. */
+.home-power {
+  position: relative;
+}
+
+.home-power__moment {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
 .home-power:hover {
   background: var(--surface);
 }
@@ -979,4 +993,55 @@
 
 .home-newyear-countdown + .home-topbar__actions {
   margin-left: 0;
+}
+
+/* New Year: the title sends up fireworks (TitleFireworks.tsx). */
+.home-topbar__title--tappable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.title-fireworks {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 9000;
+  pointer-events: none;
+}
+
+/* Large text (the biggest interface scale): the top bar never pushes the
+   bell and the gear off the window. They and the names keep their size (the
+   names carry the garland, which a clip would cut); the chip between them
+   gives way, cut short with an ellipsis. */
+.home-topbar {
+  min-width: 0;
+}
+
+.home-topbar__brand,
+.home-topbar__actions {
+  flex-shrink: 0;
+}
+
+.home-newyear-countdown {
+  min-width: 0;
+  flex-shrink: 1;
+  overflow: hidden;
+}
+
+.home-newyear-countdown__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-newyear-countdown__tree {
+  flex-shrink: 0;
+}
+
+/* No elastic pull past the ends of Home (a touchpad's rubber band): the
+   engine moves the cards for it without telling the page how far, so the
+   snow lying on them stayed behind, floating in the air. */
+.home-content {
+  overscroll-behavior: none;
 }

@@ -1,14 +1,12 @@
-import furHatUrl from "../assets/newyear/furhat.webp";
 import { createPortal } from "react-dom";
-import ThiefBadge from "../components/ThiefBadge";
 import AboutHat from "../components/AboutHat";
-import SpeedBadge from "../components/SpeedBadge";
 import { type Achievement, unlockAchievement, useAchievements } from "../session/achievements";
 import { isPauseAtHomeEnabled, setPauseAtHomeEnabled } from "../session/homePause";
 import {
   inNewYearWindow,
   isNewYearDecorEnabledByUser,
   NEW_YEAR_PARTS,
+  newYearPartFound,
   type NewYearPart,
   newYearButtonWear,
   newYearPartEnabled,
@@ -16,7 +14,11 @@ import {
   setNewYearPartEnabled,
   setNewYearDecorEnabled,
   useNewYearDecor,
+  useNewYearParts,
 } from "../session/season";
+import AchievementBadge from "../components/AchievementBadge";
+import YearFlip from "../components/YearFlip";
+import AvatarFun, { WreathPicker } from "../components/AvatarFun";
 import { openExternalUrl } from "../session/externalLinks";
 import { ROUTER_SECTION_AVAILABLE } from "../session/router";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
@@ -329,6 +331,8 @@ export default function SettingsScreen({
     () => Object.fromEntries(NEW_YEAR_PARTS.map((part) => [part, newYearPartEnabled(part)])) as Record<NewYearPart, boolean>,
   );
   const newYearDecorActive = useNewYearDecor();
+  useNewYearParts();
+  const achievedIds = useAchievements().map((a) => a.id);
   // The switch shows in the holidays, or while the decor is on by the server.
   const newYearDecorRelevant = inNewYearWindow() || newYearDecorActive;
   const [pendingLang, setPendingLang] = useState<Lang | null>(null);
@@ -1505,7 +1509,7 @@ export default function SettingsScreen({
               <>
                 <div className="display-scale-section-label">{t("newyear_parts_title")}</div>
                 <div className="settings-card">
-                  {NEW_YEAR_PARTS.map((part) => (
+                  {NEW_YEAR_PARTS.filter((part) => newYearPartFound(part, achievedIds)).map((part) => (
                     <button
                       key={part}
                       type="button"
@@ -2135,7 +2139,7 @@ export default function SettingsScreen({
               >
                 <img src={brandLogo} alt="" className="about-logo" draggable={false} />
               </button>
-              {newYearDecorActive && newYearParts.outfit && (
+              {newYearDecorActive && newYearParts.outfit && newYearParts.about_hat && (
                 // New Year: the logo in a Santa hat (pull it off: a hand puts it back).
                 <AboutHat />
               )}
@@ -2178,7 +2182,7 @@ export default function SettingsScreen({
               <DiagnosticsPanel state={diagnosticState} onNotice={showNotification} />
             )}
 
-            <div className="about-copyright">{t("about_copyright")}</div>
+            <YearFlip text={t("about_copyright")} active={newYearDecorActive && newYearParts.year_flip} />
           </div>
         )}
               </ScrollEdgeAffordance>
@@ -2278,29 +2282,40 @@ function SettingsAccountCard({
     (session.userPlan === "PAID" || session.userPlan === "ADMIN") &&
     session.planExpiresAt !== null;
 
+  const newYearOn = useNewYearDecor();
+  useNewYearParts();
+  const snowballsOn = newYearOn && newYearPartEnabled("snowballs");
+
   return (
     <div className={`settings-account settings-account--${tier}`}>
       <AccountAchievements />
       <div className="settings-account__left">
-        <div className="settings-account__avatar">
-          <div className="settings-account__avatar-inner">
-            {avatarUrl ? (
-              <img
-                src={avatarUrl}
-                alt=""
-                className="settings-account__avatar-img"
-                onError={onAvatarError}
-              />
-            ) : avatarLoading ? (
-              <Spinner size={40} thickness={3} />
-            ) : (
-              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="8" r="4" />
-                <path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" />
-              </svg>
-            )}
-          </div>
+        {/* New Year: snowballs at it, then its wreath (AvatarFun). */}
+        <div className="settings-account__avatar-fun">
+          <AvatarFun active={snowballsOn}>
+            <div className="settings-account__avatar">
+              <div className="settings-account__avatar-inner">
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt=""
+                    className="settings-account__avatar-img"
+                    draggable={false}
+                    onError={onAvatarError}
+                  />
+                ) : avatarLoading ? (
+                  <Spinner size={40} thickness={3} />
+                ) : (
+                  <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" />
+                  </svg>
+                )}
+              </div>
+            </div>
+          </AvatarFun>
         </div>
+        <WreathPicker />
         {nameHidden
           ? null
           : nameMode === "animated"
@@ -2838,6 +2853,9 @@ function scrollParentOf(element: HTMLElement): HTMLElement | null {
   return null;
 }
 
+/** Cards seen at once in the achievements' list; more scroll. */
+const ACHIEVEMENTS_IN_VIEW = 5;
+
 /**
  * The achievements had: a gold badge in the account card's corner (once
  * there is one), opening their list.
@@ -2852,14 +2870,39 @@ function AccountAchievements() {
   // now, he unfolds into the list after his turn.
   const [santaRevealed, setSantaRevealed] = useState(true);
   const [foundNow, setFoundNow] = useState(false);
-  if (achievements.length === 0) return null;
+  // At most five cards in view: the list's height measured off its cards.
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const [listMax, setListMax] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const cards = dialogRef.current?.querySelectorAll<HTMLElement>(".achievements-list--scroll > .achievements-list__item");
+    if (!cards || cards.length === 0) return;
+    const tallest = Math.max(...Array.from(cards, (card) => card.offsetHeight));
+    setListMax(tallest * ACHIEVEMENTS_IN_VIEW + 10 * (ACHIEVEMENTS_IN_VIEW - 1));
+  }, [open, achievements.length]);
+  useNewYearParts();
+  // Switched off: the badge fades away (and in again when switched on).
+  const badgeShown = achievements.length > 0 && newYearPartEnabled("achievements_shown");
+  const [badgeMounted, setBadgeMounted] = useState(badgeShown);
+  const [badgeVisible, setBadgeVisible] = useState(badgeShown);
+  useEffect(() => {
+    if (badgeShown) {
+      setBadgeMounted(true);
+      const frame = window.requestAnimationFrame(() => window.requestAnimationFrame(() => setBadgeVisible(true)));
+      return () => window.cancelAnimationFrame(frame);
+    }
+    setBadgeVisible(false);
+    const timer = window.setTimeout(() => setBadgeMounted(false), 300);
+    return () => window.clearTimeout(timer);
+  }, [badgeShown]);
+  if (!badgeMounted && !open) return null;
   // The date in figures, without the year: 01.12.
   const dateFormat = new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "2-digit" });
   return (
     <>
-      <button
+      {badgeMounted && <button
         type="button"
-        className="settings-account__achievements"
+        className={`settings-account__achievements ${badgeVisible ? "" : "settings-account__achievements--hidden"}`}
         onClick={() => {
           setSantaRevealed(achievements.some((a) => a.id === "santa"));
           setOpen(true);
@@ -2868,11 +2911,11 @@ function AccountAchievements() {
       >
         {/* The achievements as such (each one in the list has its own badge). */}
         <AchievementsMark />
-      </button>
+      </button>}
       {open &&
         createPortal(
           <div className="dialog-overlay" onClick={() => setOpen(false)}>
-            <div className="dialog dialog--achievements" onClick={(e) => e.stopPropagation()}>
+            <div className="dialog dialog--achievements" ref={dialogRef} onClick={(e) => e.stopPropagation()}>
               <button type="button" className="achievements-x" onClick={() => setOpen(false)} aria-label={t("achievements_close")}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                   <path d="M6 6l12 12M18 6L6 18" />
@@ -2909,7 +2952,11 @@ function AccountAchievements() {
               <div className="achievements-header__count">
                 {tf("achievements_count", achievements.filter((a) => santaRevealed || a.id !== "santa").length)}
               </div>
-              <div className="achievements-list">
+              {/* At most five cards in view, the rest scrolled to (fade and arrows as the app's lists). */}
+              <ScrollEdgeAffordance
+                className="achievements-list achievements-list--scroll"
+                style={listMax ? { maxHeight: listMax } : undefined}
+              >
                 {achievements.map((achievement) =>
                   achievement.id === "santa" && !santaRevealed ? null : (
                     <AchievementItem
@@ -2920,14 +2967,14 @@ function AccountAchievements() {
                     />
                   ),
                 )}
-              </div>
+              </ScrollEdgeAffordance>
             </div>
           </div>,
           document.body,
         )}
       {createPortal(
         // "You found Santa": the same card as in the list, sliding in from the top.
-        <div className={`newyear-achievement achievements-list__item ${santaEarned ? "newyear-achievement--shown" : ""}`} role="status" aria-live="polite">
+        <div className={`newyear-achievement achievements-list__item ${santaEarned && newYearPartEnabled("achievements_shown") ? "newyear-achievement--shown" : ""}`} role="status" aria-live="polite">
           <AchievementsMark winking={false} size={38} />
           <span className="achievements-list__copy">
             <span className="achievements-list__title">{t("achievement_santa_title")}</span>
@@ -2957,15 +3004,7 @@ function AchievementItem({
       {/* Every badge in the same slot, so the text starts at one line; Santa
           (lighter, with air round him) drawn larger in it. */}
       <span className="achievements-list__badge">
-        {santa ? (
-          <AchievementsMark size={47} />
-        ) : achievement.id === "speed" ? (
-          <SpeedBadge size={40} />
-        ) : achievement.id === "hat" ? (
-          <img src={furHatUrl} alt="" className="achievements-hat-badge" />
-        ) : (
-          <ThiefBadge size={40} />
-        )}
+        {santa ? <AchievementsMark size={47} /> : <AchievementBadge id={achievement.id} size={40} />}
       </span>
       <span className="achievements-list__copy">
         <span className="achievements-list__title">{t(`achievement_${achievement.id}_title`)}</span>

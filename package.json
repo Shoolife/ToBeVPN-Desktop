@@ -6,6 +6,8 @@
   "scripts": {
     "test:api-fallback": "node --test scripts/api-fallback.test.mjs",
     "test:telegram-links": "node --test scripts/telegram-links.test.mjs",
+    "test:server-selection": "node --test scripts/server-selection.test.mjs",
+    "test:traffic-alert": "node --test scripts/traffic-alert.test.mjs",
     "check:window-scale-config": "node scripts/check-window-scale-config.mjs",
     "inject-host": "bash scripts/inject-backend-host.sh",
     "restore-host": "bash scripts/restore-placeholder.sh",

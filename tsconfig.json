@@ -18,7 +18,12 @@
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true
+    "noFallthroughCasesInSwitch": true,
+
+    /* The private greetings when present (src/friends), else the empty stub. */
+    "paths": {
+      "@friends": ["./src/friends/friendSecrets.ts", "./src/nofriends/friendSecrets.ts"]
+    }
   },
   "include": ["src"],
   "references": [{ "path": "./tsconfig.node.json" }]

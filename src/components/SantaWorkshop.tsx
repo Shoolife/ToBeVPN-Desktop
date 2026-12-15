@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { newYearPartEnabled } from "../session/season";
 import { createPortal } from "react-dom";
 import { unlockThiefAchievement } from "../session/achievements";
 import ThiefBadge from "./ThiefBadge";
@@ -102,7 +103,7 @@ export default function SantaWorkshop() {
         // The achievement just earned: the same card as in the achievements'
         // list (Settings), sliding in from the top.
         <div
-          className={`newyear-achievement achievements-list__item ${achievement ? "newyear-achievement--shown" : ""}`}
+          className={`newyear-achievement achievements-list__item ${achievement && newYearPartEnabled("achievements_shown") ? "newyear-achievement--shown" : ""}`}
           role="status"
           aria-live="polite"
         >

@@ -35,6 +35,34 @@ impl Counts {
 struct Window {
     counts: Counts,
     started: Instant,
+    /// One example per kind of failure (its reason only, addresses masked):
+    /// enough to tell a provider cutting the tunnel from a server refusing it.
+    samples: Vec<(&'static str, String)>,
+}
+
+/// Longest example kept, in characters.
+const SAMPLE_MAX: usize = 120;
+
+/// The reason a core line gives, without anything naming a site: the part
+/// after the last " > " (Xray chains causes so), IPs, hosts and ports masked.
+fn sample_reason(line: &str) -> String {
+    use std::sync::OnceLock;
+    static IPV4: OnceLock<regex::Regex> = OnceLock::new();
+    static IPV6: OnceLock<regex::Regex> = OnceLock::new();
+    static HOST: OnceLock<regex::Regex> = OnceLock::new();
+    let reason = line.rsplit(" > ").next().unwrap_or(line).trim();
+    let ipv4 =
+        IPV4.get_or_init(|| regex::Regex::new(r"\b\d{1,3}(\.\d{1,3}){3}(:\d+)?\b").expect("valid"));
+    let ipv6 = IPV6.get_or_init(|| {
+        regex::Regex::new(r"\[?[0-9a-fA-F]{0,4}(:[0-9a-fA-F]{0,4}){2,7}\]?(:\d+)?").expect("valid")
+    });
+    let host = HOST.get_or_init(|| {
+        regex::Regex::new(r"\b([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(:\d+)?\b").expect("valid")
+    });
+    let masked = ipv4.replace_all(reason, "<ip>");
+    let masked = ipv6.replace_all(&masked, "<ip>");
+    let masked = host.replace_all(&masked, "<host>");
+    masked.chars().take(SAMPLE_MAX).collect()
 }
 
 static WINDOW: Mutex<Option<Window>> = Mutex::new(None);
@@ -111,12 +139,18 @@ fn add(counts: &mut Counts, kind: Kind) {
     }
 }
 
-fn record(kind: Kind) {
+fn record(kind: Kind, line: &str) {
     if let Ok(mut guard) = WINDOW.lock() {
         let window = guard.get_or_insert_with(|| Window {
             counts: Counts::default(),
             started: Instant::now(),
+            samples: Vec::new(),
         });
+        if let Kind::Failure(name) = kind {
+            if !window.samples.iter().any(|(k, _)| *k == name) {
+                window.samples.push((name, sample_reason(line)));
+            }
+        }
         add(&mut window.counts, kind);
     }
 }
@@ -128,12 +162,12 @@ fn flush(force: bool) {
         match guard.as_ref() {
             Some(window) if force || window.started.elapsed() >= SUMMARY_EVERY => {
                 let window = guard.take().expect("checked above");
-                Some((window.counts, window.started.elapsed()))
+                Some((window.counts, window.started.elapsed(), window.samples))
             }
             _ => None,
         }
     };
-    let Some((counts, elapsed)) = taken else {
+    let Some((counts, elapsed, samples)) = taken else {
         return;
     };
     if counts.failures() == 0 {
@@ -154,6 +188,17 @@ fn flush(force: bool) {
             counts.other
         ),
     );
+    if !samples.is_empty() {
+        let list = samples
+            .iter()
+            .map(|(kind, reason)| format!("{kind}=\"{reason}\""))
+            .collect::<Vec<_>>()
+            .join(", ");
+        crate::diagnostics::record_native(
+            "VPN-Core",
+            &format!("Core outbound error samples; {list}"),
+        );
+    }
 }
 
 /// Reads one of the core's output streams until it closes: every line goes
@@ -172,7 +217,7 @@ where
                     Ok(Some(line)) => {
                         console(&line);
                         if let Some(kind) = classify(&line) {
-                            record(kind);
+                            record(kind, &line);
                         }
                     }
                     _ => break,
@@ -201,6 +246,14 @@ mod tests {
         for (line, kind) in cases {
             assert_eq!(classify(line), Some(Kind::Failure(kind)), "{line}");
         }
+    }
+
+    #[test]
+    fn samples_keep_the_reason_without_addresses() {
+        let line = "[Info] [9] proxy/vless/outbound: connection ends > transport/internet/splithttp: failed to send download http request to example.com:443 > unexpected status 403";
+        assert_eq!(sample_reason(line), "unexpected status 403");
+        let line = "[Info] [3] app/proxyman/outbound: failed > dial tcp 1.2.3.4:443 via node.example.net: EOF";
+        assert_eq!(sample_reason(line), "dial tcp <ip> via <host>: EOF");
     }
 
     #[test]

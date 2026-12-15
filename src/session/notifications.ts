@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { EMPTY_TRAFFIC_ALERT_STATE, evaluateTrafficLimitAlert, type TrafficLimitAlertState } from "./trafficAlertPolicy";
 import { invoke } from "@tauri-apps/api/core";
 import { getSavedLang, t, tf } from "../i18n";
 import { isBrowserPreviewRuntime } from "./browserPreview";
@@ -52,54 +53,9 @@ export function usePaymentSuccessVisible(): boolean {
 // --- Traffic balance ---
 
 /** Remaining-traffic thresholds, most urgent last, as on the phone. */
-const THRESHOLDS = [
-  { percent: 20, mask: 1 },
-  { percent: 10, mask: 1 << 1 },
-  { percent: 5, mask: 1 << 2 },
-] as const;
-
 const ONE_GIB = 1024 * 1024 * 1024;
 const ALERT_STATE_KEY = "tobevpn_traffic_limit_alert_v1";
-
-interface TrafficLimitAlertState {
-  limitBytes: number;
-  lastUsedBytes: number;
-  notifiedThresholdMask: number;
-}
-
-const EMPTY_STATE: TrafficLimitAlertState = { limitBytes: 0, lastUsedBytes: 0, notifiedThresholdMask: 0 };
-
-/**
- * Selects at most one alert for an observation. If usage jumps over several
- * boundaries between server synchronisations, only the most urgent crossed
- * boundary is shown and all less urgent ones are marked as handled. A new
- * limit or a drop in usage (a new billing period) starts the cycle again.
- */
-export function evaluateTrafficLimitAlert(
-  usedBytes: number,
-  limitBytes: number,
-  previous: TrafficLimitAlertState,
-): { state: TrafficLimitAlertState; thresholdToNotify: number | null } {
-  if (!(limitBytes > 0)) return { state: EMPTY_STATE, thresholdToNotify: null };
-
-  const used = Math.min(Math.max(0, usedBytes), limitBytes);
-  const resetTolerance = Math.max(ONE_GIB, Math.floor(limitBytes / 20));
-  const cycleRestarted = previous.limitBytes !== limitBytes ||
-    previous.lastUsedBytes - used >= resetTolerance;
-  const startingMask = cycleRestarted ? 0 : previous.notifiedThresholdMask;
-  const remainingRatio = (limitBytes - used) / limitBytes;
-  const reached = THRESHOLDS.filter((threshold) => remainingRatio <= threshold.percent / 100);
-  const reachedMask = reached.reduce((mask, threshold) => mask | threshold.mask, 0);
-  const newlyReached = reached.filter((threshold) => (startingMask & threshold.mask) === 0);
-  const thresholdToNotify = newlyReached.length > 0
-    ? Math.min(...newlyReached.map((threshold) => threshold.percent))
-    : null;
-
-  return {
-    state: { limitBytes, lastUsedBytes: used, notifiedThresholdMask: startingMask | reachedMask },
-    thresholdToNotify,
-  };
-}
+const EMPTY_STATE = EMPTY_TRAFFIC_ALERT_STATE;
 
 function readAlertState(): TrafficLimitAlertState {
   try {
@@ -161,7 +117,7 @@ function processUsage(session: Session): void {
   );
   recordDiagnosticEvent(
     "Notifications",
-    `Traffic limit notification shown: remaining_threshold_percent=${thresholdToNotify}`,
+    `Traffic limit notification shown: remaining_threshold_percent=${thresholdToNotify}, limit=${limitBytes}, used=${usedBytes}`,
   );
 }
 

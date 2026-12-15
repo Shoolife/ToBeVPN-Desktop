@@ -66,8 +66,17 @@ export function isNewYearDecorEnabledByUser(): boolean {
  * power button wears (and the hat on the logo in About), the frost on the
  * cards, the countdown (with Santa's workshop) and the splash's snow globe.
  */
-export type NewYearPart = "snow" | "logo" | "outfit" | "frost" | "countdown" | "splash";
-export const NEW_YEAR_PARTS: NewYearPart[] = ["snow", "logo", "outfit", "frost", "countdown", "splash"];
+export type NewYearPart =
+  | "snow" | "logo" | "outfit" | "frost" | "countdown" | "splash"
+  // The moments on the power button (the moon, the snow globe).
+  | "scenes"
+  // The secrets: their switches show only once each is found (newYearPartFound),
+  // so the settings give none of them away.
+  | "fireworks" | "snowballs" | "year_flip" | "about_hat" | "achievements_shown";
+export const NEW_YEAR_PARTS: NewYearPart[] = [
+  "snow", "logo", "outfit", "frost", "countdown", "splash", "scenes",
+  "fireworks", "snowballs", "year_flip", "about_hat", "achievements_shown",
+];
 const partKey = (part: NewYearPart) => `tobevpn_newyear_${part}`;
 const parts: Record<NewYearPart, boolean> = (() => {
   const read = (part: NewYearPart) => {
@@ -79,6 +88,45 @@ const parts: Record<NewYearPart, boolean> = (() => {
   };
   return Object.fromEntries(NEW_YEAR_PARTS.map((part) => [part, read(part)])) as Record<NewYearPart, boolean>;
 })();
+
+const FIREWORKS_FOUND_KEY = "tobevpn_newyear_found_fireworks";
+
+/** The title's fireworks seen for the first time: their switch appears in the settings. */
+export function markFireworksFound(): void {
+  try {
+    if (localStorage.getItem(FIREWORKS_FOUND_KEY)) return;
+    localStorage.setItem(FIREWORKS_FOUND_KEY, "1");
+  } catch {
+    return;
+  }
+  notify();
+}
+
+/**
+ * Whether a part's switch shows: the plain parts always; a secret only once
+ * it is found (its achievement had, the fireworks seen), so the settings
+ * give none of them away.
+ */
+export function newYearPartFound(part: NewYearPart, achieved: readonly string[]): boolean {
+  switch (part) {
+    case "fireworks":
+      try {
+        return localStorage.getItem(FIREWORKS_FOUND_KEY) === "1";
+      } catch {
+        return false;
+      }
+    case "snowballs":
+      return achieved.includes("snowball");
+    case "year_flip":
+      return achieved.includes("year");
+    case "about_hat":
+      return achieved.includes("hat");
+    case "achievements_shown":
+      return achieved.length > 0;
+    default:
+      return true;
+  }
+}
 
 export function newYearPartEnabled(part: NewYearPart): boolean {
   return parts[part];

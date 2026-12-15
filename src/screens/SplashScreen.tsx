@@ -560,6 +560,11 @@ function SnowGlobe() {
   }, []);
   return (
     <div className="snow-globe" aria-hidden="true">
+      {/* The base's opening first: the globe lies over it. */}
+      <svg className="snow-globe__glass" viewBox="0 0 300 360">
+        <ellipse cx="150" cy="242" rx="74" ry="8" fill="#7d0d1a" />
+        <ellipse cx="150" cy="241" rx="70" ry="6" fill="#f6f1e8" opacity="0.9" />
+      </svg>
       <canvas ref={canvasRef} className="snow-globe__snow" />
       <svg className="snow-globe__glass" viewBox="0 0 300 360">
         <defs>
@@ -608,14 +613,14 @@ function SnowGlobe() {
         <path d="M50 122 A104 104 0 0 1 54 106" fill="none" stroke="rgba(255,255,255,0.5)" strokeWidth="7" strokeLinecap="round" />
         <path d="M236 200 A104 104 0 0 1 206 232" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="5" strokeLinecap="round" />
         <ellipse cx="96" cy="62" rx="9" ry="5" transform="rotate(-40 96 62)" fill="rgba(255,255,255,0.85)" />
-        {/* The base. */}
-        <ellipse cx="150" cy="340" rx="112" ry="10" fill="rgba(0,0,0,0.4)" />
-        <path d="M66 258 L234 258 L262 336 Q150 348 38 336 Z" fill="url(#globeBase)" />
-        <path d="M66 258 Q150 270 234 258" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="2" />
-        <path d="M58 282 Q150 294 242 282 L246 294 Q150 306 54 294 Z" fill="url(#globeGold)" />
-        <path d="M44 322 Q150 334 256 322 L262 336 Q150 348 38 336 Z" fill="url(#globeGold)" opacity="0.9" />
-        <ellipse cx="150" cy="258" rx="84" ry="9" fill="#7d0d1a" />
-        <ellipse cx="150" cy="257" rx="80" ry="7" fill="#f6f1e8" opacity="0.9" />
+        {/* The base's front wall, over the glass: the sphere's bottom goes down
+            into the base, behind it (as on the phone, SnowGlobe.kt). */}
+        <ellipse cx="150" cy="332" rx="112" ry="10" fill="rgba(0,0,0,0.4)" />
+        <path d="M76 242 A74 8 0 0 0 224 242 L262 328 Q150 340 38 328 Z" fill="url(#globeBase)" />
+        <path d="M77 242 A73 7.6 0 0 0 223 242" fill="none" stroke="#7d0d1a" strokeWidth="2.5" />
+        <path d="M81.52 246.47 A72 8 0 0 0 218.48 246.47" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="1.5" />
+        <path d="M61.9 274 Q150 286 238.1 274 L243.4 286 Q150 298 56.6 286 Z" fill="url(#globeGold)" />
+        <path d="M44.2 314 Q150 326 255.8 314 L262 328 Q150 340 38 328 Z" fill="url(#globeGold)" opacity="0.9" />
       </svg>
     </div>
   );

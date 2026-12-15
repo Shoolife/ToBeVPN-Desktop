@@ -5,6 +5,7 @@ mod health;
 mod legacy_webkit;
 #[cfg(target_os = "linux")]
 pub mod linux_update;
+mod net_diagnostics;
 mod notifications;
 mod router;
 mod router_agent;
@@ -339,7 +340,14 @@ fn get_hostname() -> String {
 /// Survives app reinstall, does NOT survive OS reinstall.
 #[tauri::command]
 fn get_hwid() -> String {
-    machine_uid::get().unwrap_or_default()
+    let id = machine_uid::get().unwrap_or_default();
+    // A dev copy (TOBEVPN_DEV_ISOLATED) is another device to the server:
+    // with the same ID it took over the installed app's device session, which
+    // then failed with 401 and lost its VPN.
+    if dev_isolated() && !id.is_empty() {
+        return format!("{:x}", md5::compute(format!("{id}:devtest")));
+    }
+    id
 }
 
 #[tauri::command(rename_all = "camelCase")]
@@ -1340,6 +1348,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             window_composited,
+            net_diagnostics::run_network_diagnostics,
             notifications::show_system_notification,
             router::detect_router,
             router::router_marks,

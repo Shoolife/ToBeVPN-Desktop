@@ -184,3 +184,28 @@ export async function preparePingBypass(
   }
   return out;
 }
+
+/**
+ * A network check into the diagnostic journal (net_diagnostics.rs): the
+ * server's addresses by family and whether they answer, whether the internet
+ * answers, the clock's offset, and on Windows antivirus, proxy and other VPN
+ * adapters. Once in a few minutes at most; it never throws.
+ */
+let lastNetworkCheckAt = 0;
+const NETWORK_CHECK_EVERY_MS = 3 * 60 * 1000;
+
+export function runNetworkCheck(
+  server: { address: string; port: number },
+  reason: "tunnel_unhealthy" | "connect_failed",
+  vpnActive: boolean,
+): void {
+  const now = Date.now();
+  if (now - lastNetworkCheckAt < NETWORK_CHECK_EVERY_MS) return;
+  lastNetworkCheckAt = now;
+  void invoke("run_network_diagnostics", {
+    address: server.address,
+    port: server.port,
+    reason,
+    vpnActive,
+  }).catch(() => undefined);
+}

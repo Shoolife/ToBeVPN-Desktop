@@ -4,7 +4,11 @@
 import { useSyncExternalStore } from "react";
 import { serverNowMs } from "./serverTime";
 
-export type AchievementId = "thief" | "santa" | "hat" | "speed";
+export type AchievementId =
+  | "thief" | "santa" | "hat" | "speed"
+  // As on the phone: the year turned over in About, snowballs at the avatar,
+  // the sleigh across the moon, three volleys of fireworks, the snow swept.
+  | "year" | "snowball" | "miracle" | "salute" | "sweep";
 
 export interface Achievement {
   id: AchievementId;
@@ -17,8 +21,18 @@ const KEYS: Record<AchievementId, string> = {
   santa: "tobevpn_newyear_achievement_santa",
   hat: "tobevpn_newyear_achievement_hat",
   speed: "tobevpn_newyear_achievement_speed",
+  year: "tobevpn_newyear_achievement_year",
+  snowball: "tobevpn_newyear_achievement_snowball",
+  miracle: "tobevpn_newyear_achievement_miracle",
+  salute: "tobevpn_newyear_achievement_salute",
+  sweep: "tobevpn_newyear_achievement_sweep",
 };
-const ORDER: AchievementId[] = ["thief", "santa", "hat", "speed"];
+const ORDER: AchievementId[] = ["thief", "santa", "hat", "speed", "year", "snowball", "miracle", "salute", "sweep"];
+
+/** Whether it is had already. */
+export function hasAchievement(id: AchievementId): boolean {
+  return snapshot.some((a) => a.id === id);
+}
 const listeners = new Set<() => void>();
 
 function read(): Achievement[] {
@@ -96,6 +110,13 @@ export function useJustEarned(): AchievementId | null {
     () => justEarned,
     () => null,
   );
+}
+
+/** Earned away from its own window: the first time, its card slides in (AchievementToast). */
+export function unlockAndAnnounce(id: AchievementId): boolean {
+  if (!unlockAchievement(id)) return false;
+  announce(id);
+  return true;
 }
 
 /** Speed tests in the history for "Speed demon". */

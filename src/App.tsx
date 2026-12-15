@@ -160,6 +160,7 @@ function markOnboardingSeen(): void {
 
 function toSelectedServer(server: VpnServer): SelectedServer {
   return {
+    id: server.id,
     name: server.name,
     country: server.country,
     address: server.address,
@@ -190,6 +191,8 @@ function toSelectedServer(server: VpnServer): SelectedServer {
 }
 
 export interface SelectedServer {
+  /** The list entry's own id (absent on selections saved by earlier versions). */
+  id?: string;
   name: string;
   country: string;
   address: string;

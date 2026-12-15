@@ -54,6 +54,9 @@ import {
 import type { SelectedServer } from "../App";
 import "./HomeScreen.css";
 import Snowfall from "../components/Snowfall";
+import ButtonMoments from "../components/ButtonMoments";
+import { fireworksActive, launchFireworks, TitleFireworksLayer } from "../components/TitleFireworks";
+import FriendSecretOverlay, { friendSecretFor, hasFriendSecret, type FriendSecret as FriendSecretData } from "../components/FriendSecret";
 import {
   acceptNewYearOffer,
   daysToNewYear,
@@ -271,6 +274,7 @@ function subscriptionReminder(plan: UserPlan, expiresAt: number | null): { title
 
 function toSelectedServer(server: VpnServer): SelectedServer {
   return {
+    id: server.id,
     name: server.name,
     country: server.country,
     address: server.address,
@@ -560,7 +564,7 @@ export default function HomeScreen({
         service_name: "",
         extra: "",
         ...selectedServer,
-        id: stableServerId(selectedServer),
+        id: selectedServer.id ?? stableServerId(selectedServer),
         isOnline: true,
         sortOrder: 0,
       };
@@ -719,18 +723,37 @@ export default function HomeScreen({
       : "";
 
   const paymentSuccessVisible = usePaymentSuccessVisible();
+  // The title sends up fireworks (New Year, its part on); on our own
+  // accounts it opens their greeting first (FriendSecret).
+  const titleFireworksOn = newYearDecor && newYearPartEnabled("fireworks");
+  const friendSecret = hasFriendSecret(session.telegramId);
+  const [friendOpen, setFriendOpen] = useState<FriendSecretData | null>(null);
+  const onTitle = () => {
+    const mine = fireworksActive() ? null : friendSecretFor(session.telegramId);
+    if (mine) setFriendOpen(mine);
+    else if (titleFireworksOn) launchFireworks();
+  };
 
   return (
     <div className="home-root" ref={homeRootRef}>
       {newYearDecor && (newYearPartEnabled("snow") || newYearPartEnabled("outfit")) && <Snowfall hostRef={homeRootRef} />}
       {paymentSuccessVisible && <PaymentSuccessBanner onDismiss={dismissPaymentSuccess} />}
+      <TitleFireworksLayer />
+      <FriendSecretOverlay friend={friendOpen} onClose={() => setFriendOpen(null)} />
       <div className="home-topbar">
         <div className="home-topbar__brand">
-          <span className="home-topbar__title">
+          <span
+            className={`home-topbar__title ${titleFireworksOn || friendSecret ? "home-topbar__title--tappable" : ""}`}
+            onClick={titleFireworksOn || friendSecret ? onTitle : undefined}
+          >
             ToBeVPN
             {newYearGarland && <Garland dark={garlandTitleUrl} light={garlandTitleLightUrl} />}
           </span>
-          <span className="home-topbar__partner">
+          <span
+            className={`home-topbar__partner ${friendSecret && titleFireworksOn ? "home-topbar__title--tappable" : ""}`}
+            // Our own: their title opens the greeting, the partner's name the fireworks.
+            onClick={friendSecret && titleFireworksOn ? launchFireworks : undefined}
+          >
             {t("app_partner")}
             {newYearGarland && <Garland dark={garlandPartnerUrl} light={garlandPartnerLightUrl} />}
           </span>
@@ -787,6 +810,11 @@ export default function HomeScreen({
               <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>
               <line x1="12" y1="2" x2="12" y2="12"/>
             </svg>
+            <ButtonMoments
+              connected={connected}
+              idle={!connected && !activating && !disconnecting}
+              enabled={newYearDecor && newYearPartEnabled("scenes")}
+            />
           </button>
           <div className={`home__status-label ${statusClass}`}>{statusText}</div>
           {connected && routerVpn.active && (

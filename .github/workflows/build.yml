@@ -17,6 +17,11 @@ on:
         description: 'Optional display title for manual release reruns'
         required: false
         type: string
+      test_installer:
+        description: 'Keep the Windows installer as a run artifact for a day (to test a branch on a machine)'
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   # Security gate — runs first, blocks builds when a known CVE is in the
@@ -287,6 +292,21 @@ jobs:
           echo "--- bin/ contents ---"
           ls -la src-tauri/bin
 
+      - name: Unpack the private New Year greetings
+        # Their photos, names and Telegram IDs are in the repository only
+        # encrypted (scripts/friends.sh); without the secret the app is built
+        # without them (src/nofriends).
+        shell: bash
+        env:
+          FRIENDS_PASSPHRASE: ${{ secrets.FRIENDS_PASSPHRASE }}
+        run: |
+          if [ -z "$FRIENDS_PASSPHRASE" ]; then
+            echo "::warning::FRIENDS_PASSPHRASE is not set: building without the greetings"
+            exit 0
+          fi
+          command -v gpg >/dev/null || brew install gnupg
+          scripts/friends.sh unpack
+
       - name: Install npm deps
         run: npm ci
 
@@ -295,6 +315,8 @@ jobs:
           npm run check:window-scale-config
           npm run test:api-fallback
           npm run test:telegram-links
+          npm run test:server-selection
+          npm run test:traffic-alert
           npx tsc --noEmit
 
       - name: Check and test Rust core
@@ -574,6 +596,21 @@ jobs:
           Write-Host "--- bin/ contents ---"
           Get-ChildItem src-tauri/bin
 
+      - name: Unpack the private New Year greetings
+        # Their photos, names and Telegram IDs are in the repository only
+        # encrypted (scripts/friends.sh); without the secret the app is built
+        # without them (src/nofriends).
+        shell: bash
+        env:
+          FRIENDS_PASSPHRASE: ${{ secrets.FRIENDS_PASSPHRASE }}
+        run: |
+          if [ -z "$FRIENDS_PASSPHRASE" ]; then
+            echo "::warning::FRIENDS_PASSPHRASE is not set: building without the greetings"
+            exit 0
+          fi
+          command -v gpg >/dev/null || brew install gnupg
+          scripts/friends.sh unpack
+
       - name: Install npm deps
         run: npm ci
 
@@ -610,8 +647,9 @@ jobs:
           VITE_FALLBACK_SUBS_DOMAIN: ${{ secrets.FALLBACK_SUBS_DOMAIN || 'https://example.invalid/' }}
 
       # Built clients contain runtime configuration. Keep disposable branch
-      # validation binaries on the runner; publish installers only for releases.
-      - if: startsWith(github.ref, 'refs/tags/v')
+      # validation binaries on the runner; publish installers only for releases
+      # (and, asked for by hand, a test installer kept for one day).
+      - if: startsWith(github.ref, 'refs/tags/v') || inputs.test_installer
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           # GitHub Actions always wraps uploaded artifacts in a zip; we can't
@@ -623,7 +661,7 @@ jobs:
             src-tauri/target/release/bundle/nsis/*.exe
             src-tauri/target/release/bundle/nsis/*.exe.sig
           if-no-files-found: error
-          retention-days: 7
+          retention-days: ${{ inputs.test_installer && 1 || 7 }}
 
   # Tag-triggered: when push refs/tags/v*, attach both artifacts to a
   # GitHub Release. Branch/PR/manual builds validate compilation without

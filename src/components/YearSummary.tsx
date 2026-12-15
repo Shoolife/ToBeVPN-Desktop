@@ -130,6 +130,11 @@ const ACH_NAMES: Record<AchievementId, StringKey> = {
   santa: "achievement_santa_title",
   hat: "achievement_hat_title",
   speed: "achievement_speed_title",
+  year: "achievement_year_title",
+  snowball: "achievement_snowball_title",
+  miracle: "achievement_miracle_title",
+  salute: "achievement_salute_title",
+  sweep: "achievement_sweep_title",
 };
 
 function slidesOf(stats: YearlyStatsDto, local: LocalYear): Slide[] {
@@ -726,7 +731,7 @@ function GiftStage({ reward, onClose }: { reward: YearlyRewardDto | null; onClos
  * The player is made anew each time the effect runs (React runs it twice in
  * development: one made in a memo was emptied by the first clean-up).
  */
-function useMusic(closing: boolean) {
+export function useMusic(closing: boolean, ogg: string = musicOgg, m4a: string = musicM4a) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const [muted, setMuted] = useState(false);
   const mutedRef = useRef(false);
@@ -734,7 +739,7 @@ function useMusic(closing: boolean) {
     const a = new Audio();
     a.loop = true;
     a.volume = 0;
-    a.src = a.canPlayType("audio/ogg; codecs=vorbis") ? musicOgg : musicM4a;
+    a.src = a.canPlayType("audio/ogg; codecs=vorbis") ? ogg : m4a;
     a.muted = mutedRef.current;
     audio.current = a;
     void a.play().catch(() => undefined);
