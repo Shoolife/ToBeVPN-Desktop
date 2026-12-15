@@ -110,6 +110,16 @@ jobs:
           VITE_FALLBACK_BOT_DOMAIN: ${{ secrets.FALLBACK_BOT_DOMAIN || 'https://example.invalid/' }}
           VITE_FALLBACK_SUBS_DOMAIN: ${{ secrets.FALLBACK_SUBS_DOMAIN || 'https://example.invalid/' }}
 
+      - name: Check the app's signature
+        # The whole bundle signed (ad hoc, tauri.macos.conf.json): with only
+        # the binary linker-signed, macOS called a downloaded copy "damaged"
+        # on Apple Silicon, with no way to open it but the Terminal.
+        run: |
+          set -euo pipefail
+          APP=$(ls -d src-tauri/target/${{ matrix.triple }}/release/bundle/macos/*.app | head -1)
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign -dv "$APP" 2>&1 | grep -E "Signature|flags"
+
       - name: Start the app once
         # Only the build this (Intel) runner can start.
         if: matrix.arch == 'x64'
@@ -151,6 +161,11 @@ jobs:
             log show --last 2m --predicate 'process == "launchd" OR subsystem == "com.apple.launchservices"' 2>/dev/null | grep -i tobevpn | tail -20 || true
             exit 1
           fi
+
+      - name: Install create-dmg
+        # The installer window's layout (scripts/macos-dmg.sh).
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        run: brew install create-dmg
 
       - name: Release files
         # Tauri names the updater archive ToBeVPN.app.tar.gz for both archs;
