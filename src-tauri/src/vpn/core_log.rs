@@ -51,8 +51,11 @@ fn sample_reason(line: &str) -> String {
     static IPV6: OnceLock<regex::Regex> = OnceLock::new();
     static HOST: OnceLock<regex::Regex> = OnceLock::new();
     let reason = line.rsplit(" > ").next().unwrap_or(line).trim();
-    let ipv4 = IPV4.get_or_init(|| regex::Regex::new(r"\b\d{1,3}(\.\d{1,3}){3}(:\d+)?\b").expect("valid"));
-    let ipv6 = IPV6.get_or_init(|| regex::Regex::new(r"\[?[0-9a-fA-F]{0,4}(:[0-9a-fA-F]{0,4}){2,7}\]?(:\d+)?").expect("valid"));
+    let ipv4 =
+        IPV4.get_or_init(|| regex::Regex::new(r"\b\d{1,3}(\.\d{1,3}){3}(:\d+)?\b").expect("valid"));
+    let ipv6 = IPV6.get_or_init(|| {
+        regex::Regex::new(r"\[?[0-9a-fA-F]{0,4}(:[0-9a-fA-F]{0,4}){2,7}\]?(:\d+)?").expect("valid")
+    });
     let host = HOST.get_or_init(|| {
         regex::Regex::new(r"\b([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(:\d+)?\b").expect("valid")
     });
@@ -191,7 +194,10 @@ fn flush(force: bool) {
             .map(|(kind, reason)| format!("{kind}=\"{reason}\""))
             .collect::<Vec<_>>()
             .join(", ");
-        crate::diagnostics::record_native("VPN-Core", &format!("Core outbound error samples; {list}"));
+        crate::diagnostics::record_native(
+            "VPN-Core",
+            &format!("Core outbound error samples; {list}"),
+        );
     }
 }
 
@@ -246,7 +252,7 @@ mod tests {
     fn samples_keep_the_reason_without_addresses() {
         let line = "[Info] [9] proxy/vless/outbound: connection ends > transport/internet/splithttp: failed to send download http request to example.com:443 > unexpected status 403";
         assert_eq!(sample_reason(line), "unexpected status 403");
-        let line = "[Info] [3] app/proxyman/outbound: failed > dial tcp 1.2.3.4:443 via nl2.zchk.ru: EOF";
+        let line = "[Info] [3] app/proxyman/outbound: failed > dial tcp 1.2.3.4:443 via node.example.net: EOF";
         assert_eq!(sample_reason(line), "dial tcp <ip> via <host>: EOF");
     }
 
