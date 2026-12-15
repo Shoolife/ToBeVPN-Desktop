@@ -17,6 +17,7 @@ import {
 } from "../session/auth";
 import {
   findSameServer,
+  sortServersForDisplay,
   PROTOCOL_HYSTERIA2,
   serverProtocol,
 } from "../session/serverSelection";
@@ -92,17 +93,7 @@ const SUBSCRIPTION_SYNC_WAIT_MS = 4000;
  * sortVerifiedServersForDisplay). Before the check the panel order stays.
  */
 function sortVerifiedServersForDisplay(servers: ServerItem[], measured: boolean): ServerItem[] {
-  if (!measured) return servers;
-  return servers
-    .map((server, index) => ({ server, index }))
-    .sort((a, b) => {
-      const aOk = a.server.ping > 0;
-      const bOk = b.server.ping > 0;
-      if (aOk !== bOk) return aOk ? -1 : 1;
-      if (aOk && a.server.ping !== b.server.ping) return a.server.ping - b.server.ping;
-      return a.index - b.index;
-    })
-    .map(({ server }) => server);
+  return sortServersForDisplay(servers, measured, isAvailableVpnServer);
 }
 
 /** How long the finished progress card stays before it folds away. */

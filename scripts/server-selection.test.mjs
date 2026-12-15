@@ -11,7 +11,7 @@ await bundle.close();
 const sel = await import(
   `data:text/javascript;base64,${Buffer.from(code).toString("base64")}`
 );
-const { assignServerIds, findSameServer, isSameServerSelection, resolveServerId, vlessRouteId } = sel;
+const { assignServerIds, findSameServer, isSameServerSelection, resolveServerId, sortServersForDisplay, vlessRouteId } = sel;
 
 const server = (name, extra = {}) => ({
   name,
@@ -67,4 +67,18 @@ test("a router slot saved with an old endpoint id finds its server by name", () 
   const list = assignServerIds([server("A"), server("B")]);
   assert.equal(resolveServerId("1.2.3.4:443:a.example", "B", list).name, "B");
   assert.equal(resolveServerId(list[0].id, "A", list), list[0]);
+});
+
+test("before the check the panel's order stays, but unavailable servers sink at once", () => {
+  const list = [
+    { id: "down", ping: -1 },
+    { id: "slow", ping: 90 },
+    { id: "unknown", ping: 0 },
+    { id: "off", ping: 15, off: true },
+    { id: "fast", ping: 20 },
+  ];
+  const available = (s) => !s.off;
+  assert.deepEqual(sortServersForDisplay(list, false, available).map((s) => s.id), ["slow", "unknown", "fast", "down", "off"]);
+  // After the check: by delay, the unmeasured and failed after.
+  assert.deepEqual(sortServersForDisplay(list, true, available).map((s) => s.id), ["off", "fast", "slow", "down", "unknown"]);
 });

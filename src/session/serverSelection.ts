@@ -228,3 +228,29 @@ export function hasSameVpnConfig(
     value(a.final_mask) === value(b.final_mask)
   );
 }
+
+/**
+ * The list as shown. After the full check (`measured`): confirmed servers
+ * first by their delay, failed ones last. Before it the panel's order stays,
+ * but servers already known to be unavailable (a failed quick ping, or not
+ * connectable at all) go to the bottom at once, as after the check, so the
+ * dead ones are out of the way. A ping of 0 is "not measured yet": stays.
+ */
+export function sortServersForDisplay<T extends { ping: number }>(
+  servers: readonly T[],
+  measured: boolean,
+  isAvailable: (server: T) => boolean,
+): T[] {
+  const down = (server: T) => !isAvailable(server) || server.ping < 0;
+  if (!measured) return [...servers.filter((s) => !down(s)), ...servers.filter(down)];
+  return servers
+    .map((server, index) => ({ server, index }))
+    .sort((a, b) => {
+      const aOk = a.server.ping > 0;
+      const bOk = b.server.ping > 0;
+      if (aOk !== bOk) return aOk ? -1 : 1;
+      if (aOk && a.server.ping !== b.server.ping) return a.server.ping - b.server.ping;
+      return a.index - b.index;
+    })
+    .map(({ server }) => server);
+}
