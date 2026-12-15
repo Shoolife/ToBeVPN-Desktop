@@ -1,6 +1,16 @@
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import pkg from "./package.json" with { type: "json" };
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+// The New Year greetings for our own live in src/friends, kept out of the
+// public repository (only its encrypted archive is in it: scripts/friends.sh);
+// without that folder, src/nofriends gives an empty list in its place.
+const friendsDir = fileURLToPath(new URL("./src/friends", import.meta.url));
+const friendsModule = existsSync(friendsDir)
+  ? fileURLToPath(new URL("./src/friends/friendSecrets.ts", import.meta.url))
+  : fileURLToPath(new URL("./src/nofriends/friendSecrets.ts", import.meta.url));
 
 // @ts-expect-error process is a nodejs global
 const host = process.env.TAURI_DEV_HOST;
@@ -45,6 +55,10 @@ export default defineConfig(async ({ mode }) => {
 
   return {
     plugins: [accessibleTypographyVariables(), react()],
+
+    resolve: {
+      alias: { "@friends": friendsModule },
+    },
 
     define: {
       __APP_VERSION__: JSON.stringify(pkg.version),

@@ -339,7 +339,14 @@ fn get_hostname() -> String {
 /// Survives app reinstall, does NOT survive OS reinstall.
 #[tauri::command]
 fn get_hwid() -> String {
-    machine_uid::get().unwrap_or_default()
+    let id = machine_uid::get().unwrap_or_default();
+    // A dev copy (TOBEVPN_DEV_ISOLATED) is another device to the server:
+    // with the same ID it took over the installed app's device session, which
+    // then failed with 401 and lost its VPN.
+    if dev_isolated() && !id.is_empty() {
+        return format!("{:x}", md5::compute(format!("{id}:devtest")));
+    }
+    id
 }
 
 #[tauri::command(rename_all = "camelCase")]

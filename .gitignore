@@ -35,3 +35,9 @@ public/routing/geosite-version.txt
 
 # Snow simulation build output (scripts/build-snow.sh copies the .wasm to src/snow)
 snow/target/
+
+# The New Year greetings for our own: private (only the encrypted archive,
+# secrets/friends.tar.gz.gpg, is committed; scripts/friends.sh).
+src/friends/
+
+.friends-passphrase

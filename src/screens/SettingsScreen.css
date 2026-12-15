@@ -144,6 +144,9 @@
 }
 
 .settings-account__avatar-img {
+  /* Not dragged off as a picture by the mouse (snowballs are clicked at it). */
+  -webkit-user-drag: none;
+  user-select: none;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -2812,4 +2815,43 @@
 
 .achievements-list__badge > * {
   flex: none;
+}
+
+/* The achievements' list: at most five cards in view (their height set from
+   SettingsScreen), the rest scrolled to with the app's edge fade and arrows;
+   the window never taller than the screen. */
+.dialog--achievements {
+  max-height: calc(100vh - 32px);
+}
+
+.dialog--achievements > .scroll-edge-affordance {
+  align-self: stretch;
+  flex: 0 1 auto;
+  margin: 16px 0 4px;
+}
+
+.achievements-list--scroll {
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The badge in the account card fades and grows in with the first
+   achievement, and out when the achievements are switched off. */
+.settings-account__achievements {
+  transition: opacity 300ms ease, transform 300ms ease;
+}
+
+.settings-account__achievements--hidden {
+  opacity: 0;
+  transform: scale(0.6);
+  pointer-events: none;
+}
+
+/* New Year: the avatar with snowballs or in its wreath (AvatarFun). */
+.settings-account__avatar-fun {
+  position: relative;
+  flex-shrink: 0;
+  width: 132px;
+  /* Its height follows the avatar, plus what a wreath has above and below it. */
 }

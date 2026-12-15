@@ -65,7 +65,7 @@ import {
 import { getDeviceFingerprint } from "./fingerprint";
 import { recordDiagnosticEvent } from "./diagnostics";
 import { mergePanelUserUuid } from "./panelIdentity";
-import { PROTOCOL_HYSTERIA2, PROTOCOL_VLESS, stableServerId } from "./serverSelection";
+import { assignServerIds, PROTOCOL_HYSTERIA2, PROTOCOL_VLESS, stableServerId } from "./serverSelection";
 
 const DEVICE_TYPE = "desktop";
 const PLATFORM = "Desktop";
@@ -1065,10 +1065,14 @@ export async function pingHwidOnly(): Promise<boolean> {
   const wasBlocked = isSubscriptionUsageBlocked(shortUuid);
   if (!shortUuid) return wasBlocked;
   const url = await readSubscriptionUrl(shortUuid);
-  if (!isCurrent()) return true;
+  // The device session changed meanwhile (refreshed after a 401, another
+  // copy of the app signing in on this computer): the answer is not about
+  // this session, so it tells nothing new. It must not read as "blocked":
+  // that stopped a working VPN with "Access blocked for breaking the rules".
+  if (!isCurrent()) return wasBlocked;
   try {
     const result = await pingSubscriptionUrl(url, shortUuid);
-    if (!isCurrent()) return true;
+    if (!isCurrent()) return wasBlocked;
     if (!result) return wasBlocked;
     setSubscriptionUsageBlocked(shortUuid, result.isUsageBlocked);
     setUpdateRequired(result.isUpdateRequired);
@@ -2265,10 +2269,13 @@ function clearVpnServersMemoryCache(shortUuid: string | null): void {
 }
 
 function parseVpnServersFromLinks(links: string[]): VpnServer[] {
-  return links
-    .map((link) => parseVlessUrl(link) ?? parseHysteria2Url(link))
-    .filter((server): server is VpnServer => server !== null)
-    .filter((server) => !isSentinelServer(server));
+  // Each its own id, even when servers share an IP/domain, port and SNI.
+  return assignServerIds(
+    links
+      .map((link) => parseVlessUrl(link) ?? parseHysteria2Url(link))
+      .filter((server): server is VpnServer => server !== null)
+      .filter((server) => !isSentinelServer(server)),
+  );
 }
 
 function serverNameParts(name: string): ServerNameParts {

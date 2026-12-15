@@ -2,6 +2,7 @@
 // from behind the logo, grabs it and puts it back; the first time, the
 // achievement "Hat snatcher". The hat is outside the logo's button, so
 // pressing it neither presses the logo nor holds for the diagnostics.
+import { newYearPartEnabled } from "../session/season";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import furHatUrl from "../assets/newyear/furhat.webp";
@@ -155,7 +156,7 @@ export default function AboutHat() {
       />
       {createPortal(
         <div
-          className={`newyear-achievement achievements-list__item ${earned ? "newyear-achievement--shown" : ""}`}
+          className={`newyear-achievement achievements-list__item ${earned && newYearPartEnabled("achievements_shown") ? "newyear-achievement--shown" : ""}`}
           role="status"
           aria-live="polite"
         >

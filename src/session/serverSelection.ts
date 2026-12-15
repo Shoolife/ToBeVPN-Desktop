@@ -71,6 +71,46 @@ export function stableServerId(
   return `${prefix}${server.address}:${server.port}:${server.sni ?? ""}`;
 }
 
+/**
+ * Xray's vlessRoute: the 7th and 8th bytes of a VLESS UUID (its third group,
+ * `xxxxxxxx-xxxx-XXXX-…`), told apart by the server's routing. "" for
+ * Hysteria2 and malformed UUIDs.
+ */
+export function vlessRouteId(server: { uuid?: string | null; protocol?: string | null }): string {
+  if (serverProtocol(server) !== PROTOCOL_VLESS) return "";
+  const group = (server.uuid ?? "").trim().split("-")[2] ?? "";
+  return /^[0-9a-fA-F]{4}$/.test(group) ? String(Number.parseInt(group, 16)) : "";
+}
+
+function normalizedServerName(name: string): string {
+  return name.trim().replace(/\s+/g, " ");
+}
+
+/**
+ * Gives every server of a list its own id: `address:port:SNI` (as before),
+ * then the vlessRoute and the name, so servers sharing an endpoint are told
+ * apart; complete duplicates get "~2", "~3"… in list order.
+ */
+export function assignServerIds<T extends { id?: string; name: string; address: string; port: number; sni?: string | null; protocol?: string | null; uuid?: string | null }>(
+  servers: T[],
+): T[] {
+  const seen = new Map<string, number>();
+  return servers.map((server) => {
+    const base = `${stableServerId(server)}:${vlessRouteId(server)}:${normalizedServerName(server.name)}`;
+    const count = (seen.get(base) ?? 0) + 1;
+    seen.set(base, count);
+    return { ...server, id: count === 1 ? base : `${base}~${count}` };
+  });
+}
+
+/** The endpoint part (`address:port:SNI`, as ids were before) of an id. */
+function endpointOfId(id: string | undefined, endpoints: ReadonlySet<string>): string | null {
+  if (!id) return null;
+  if (endpoints.has(id)) return id;
+  for (const endpoint of endpoints) if (id.startsWith(`${endpoint}:`)) return endpoint;
+  return null;
+}
+
 export const PROTOCOL_VLESS = "vless";
 export const PROTOCOL_HYSTERIA2 = "hysteria2";
 
@@ -91,20 +131,14 @@ export function isSameServerSelection(
   b: ServerSelectionIdentity | null | undefined,
 ): boolean {
   if (!a || !b) return false;
-
-  const aStable = stableServerId(a);
-  const bStable = stableServerId(b);
-  const stableMatches =
-    aStable === bStable ||
-    a.id === bStable ||
-    b.id === aStable ||
-    (Boolean(a.id) && a.id === b.id);
-
-  if (stableMatches) return true;
-
+  if (a.id && a.id === b.id) return true;
+  // The same name: the same server (its host may have rotated). Only the
+  // same endpoint is not enough: different servers can share one.
   const aKey = serverSelectionKey(a);
   const bKey = serverSelectionKey(b);
-  return Boolean(aKey) && aKey === bKey;
+  if (aKey && aKey === bKey) return true;
+  // Neither has a name to go by: the endpoint is all there is.
+  return !aKey && !bKey && stableServerId(a) === stableServerId(b);
 }
 
 /**
@@ -121,24 +155,40 @@ export function findSameServer<T extends ServerSelectionIdentity>(
   candidates: readonly T[],
 ): T | null {
   if (!selection) return null;
+  // The very entry (ids are unique in a list).
+  if (selection.id) {
+    const exact = candidates.find((candidate) => candidate.id === selection.id);
+    if (exact) return exact;
+  }
   const key = serverSelectionKey(selection);
-  const stable = stableServerId(selection);
+  // An id saved before ids carried the route and the name is the endpoint
+  // alone; a selection without an id has its own fields.
+  const endpoints = new Set(candidates.map((candidate) => stableServerId(candidate)));
+  const stable = endpointOfId(selection.id, endpoints) ?? stableServerId(selection);
   const sameName = (candidate: T) => Boolean(key) && serverSelectionKey(candidate) === key;
-  const sameEndpoint = (candidate: T) => {
-    const candidateStable = stableServerId(candidate);
-    return (
-      candidateStable === stable ||
-      selection.id === candidateStable ||
-      candidate.id === stable ||
-      (Boolean(selection.id) && selection.id === candidate.id)
-    );
-  };
+  const sameEndpoint = (candidate: T) => stableServerId(candidate) === stable;
+  const only = (list: T[]) => (list.length === 1 ? list[0] : null);
+  // Same name and endpoint; then the name alone (host rotated); then the
+  // endpoint alone (server renamed), but only when no other server shares
+  // it, so a neighbour on the same IP is never taken.
   return (
     candidates.find((candidate) => sameName(candidate) && sameEndpoint(candidate)) ??
     candidates.find(sameName) ??
-    candidates.find(sameEndpoint) ??
+    only(candidates.filter(sameEndpoint)) ??
     null
   );
+}
+
+/**
+ * The server an id kept elsewhere (a router's slot, written by an older
+ * version as `address:port:SNI`) stands for now, by that id and its name.
+ */
+export function resolveServerId<T extends ServerSelectionIdentity>(
+  id: string,
+  name: string,
+  candidates: readonly T[],
+): T | null {
+  return findSameServer({ id, name, country: null, address: "", port: 0 }, candidates);
 }
 
 /**

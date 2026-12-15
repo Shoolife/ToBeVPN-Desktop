@@ -7,7 +7,7 @@ import { formatDecimal, t, tf, type StringKey } from "../i18n";
 import { countryFlagForUi, serverDisplayName } from "../components/serverDisplay";
 import { periodRanges } from "../session/stats";
 import { loadLastServer } from "../session/lastServer";
-import { findSameServer } from "../session/serverSelection";
+import { findSameServer, resolveServerId } from "../session/serverSelection";
 import { useRouterTraffic } from "../session/useRouterTraffic";
 import {
   detectKeeneticModel,
@@ -432,7 +432,19 @@ export default function RouterScreen({ onBack }: { onBack: () => void }) {
     // on one router's devices with another's status.
     setLink(currentLink);
     setStatus(nextStatus);
-    setNetwork(nextNetwork);
+    // Slots written by an older version name their server by its endpoint
+    // alone: read as today's ids, so they are found in the list.
+    setNetwork(
+      nextNetwork
+        ? {
+            ...nextNetwork,
+            slots: nextNetwork.slots.map((item) => ({
+              ...item,
+              serverId: resolveServerId(item.serverId, item.serverName, nextServers)?.id ?? item.serverId,
+            })),
+          }
+        : nextNetwork,
+    );
     setLostAccess(accessLost);
     setLoading(false);
     setRefreshing(false);

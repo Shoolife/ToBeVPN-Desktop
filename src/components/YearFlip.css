@@ -1,0 +1,46 @@
+/* The year in About turning over (YearFlip.tsx): each digit a flip card,
+   the old figure turning away over the top, the new one (gold) coming down. */
+.about-copyright--flip {
+  cursor: pointer;
+  user-select: none;
+}
+
+.year-flip__digit {
+  position: relative;
+  display: inline-block;
+  perspective: 60px;
+}
+
+.year-flip__room {
+  visibility: hidden;
+}
+
+.year-flip__face {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  backface-visibility: hidden;
+  transition: transform 520ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.year-flip__digit--back .year-flip__face {
+  transition-duration: 420ms;
+}
+
+.year-flip__face--from {
+  transform: rotateX(0deg);
+}
+
+.year-flip__face--to {
+  color: #f2c14e;
+  font-weight: 700;
+  transform: rotateX(-180deg);
+}
+
+.year-flip__digit--turned .year-flip__face--from {
+  transform: rotateX(180deg);
+}
+
+.year-flip__digit--turned .year-flip__face--to {
+  transform: rotateX(0deg);
+}

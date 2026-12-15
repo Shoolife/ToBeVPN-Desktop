@@ -287,6 +287,21 @@ jobs:
           echo "--- bin/ contents ---"
           ls -la src-tauri/bin
 
+      - name: Unpack the private New Year greetings
+        # Their photos, names and Telegram IDs are in the repository only
+        # encrypted (scripts/friends.sh); without the secret the app is built
+        # without them (src/nofriends).
+        shell: bash
+        env:
+          FRIENDS_PASSPHRASE: ${{ secrets.FRIENDS_PASSPHRASE }}
+        run: |
+          if [ -z "$FRIENDS_PASSPHRASE" ]; then
+            echo "::warning::FRIENDS_PASSPHRASE is not set: building without the greetings"
+            exit 0
+          fi
+          command -v gpg >/dev/null || brew install gnupg
+          scripts/friends.sh unpack
+
       - name: Install npm deps
         run: npm ci
 
@@ -295,6 +310,8 @@ jobs:
           npm run check:window-scale-config
           npm run test:api-fallback
           npm run test:telegram-links
+          npm run test:server-selection
+          npm run test:traffic-alert
           npx tsc --noEmit
 
       - name: Check and test Rust core
@@ -573,6 +590,21 @@ jobs:
 
           Write-Host "--- bin/ contents ---"
           Get-ChildItem src-tauri/bin
+
+      - name: Unpack the private New Year greetings
+        # Their photos, names and Telegram IDs are in the repository only
+        # encrypted (scripts/friends.sh); without the secret the app is built
+        # without them (src/nofriends).
+        shell: bash
+        env:
+          FRIENDS_PASSPHRASE: ${{ secrets.FRIENDS_PASSPHRASE }}
+        run: |
+          if [ -z "$FRIENDS_PASSPHRASE" ]; then
+            echo "::warning::FRIENDS_PASSPHRASE is not set: building without the greetings"
+            exit 0
+          fi
+          command -v gpg >/dev/null || brew install gnupg
+          scripts/friends.sh unpack
 
       - name: Install npm deps
         run: npm ci
