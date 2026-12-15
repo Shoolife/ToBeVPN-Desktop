@@ -11,6 +11,7 @@ import {
   getTrafficStats,
   type ServerVpnConfig,
   serverProfileConfig,
+  runNetworkCheck,
 } from "./vpn";
 import {
   sessionStart as statsSessionStart,
@@ -684,6 +685,7 @@ async function connectVpnInternal(
       "E",
     );
     if (serverStartAttempted) {
+      runNetworkCheck(serverToStart, "connect_failed", hadConnectedTunnel);
       await recordServerConnectionFailure(serverToStart);
     }
     const nativeState = await engineGetState().catch(() => null);
@@ -873,6 +875,8 @@ async function runTunnelHealthLoop(gen: number, source = "PERIODIC"): Promise<vo
       if (tunnelHealthFailedCycles >= cyclesBeforeRecovery) {
         tunnelHealthFailedCycles = 0;
         if (currentServerForRecovery) {
+          // What support would ask the user to check by hand, into the log.
+          runNetworkCheck(currentServerForRecovery, "tunnel_unhealthy", true);
           await recordServerTunnelFailure(currentServerForRecovery);
         }
         await recoverTunnelAfterHealthFailure(gen);

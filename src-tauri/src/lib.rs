@@ -5,6 +5,7 @@ mod health;
 mod legacy_webkit;
 #[cfg(target_os = "linux")]
 pub mod linux_update;
+mod net_diagnostics;
 mod notifications;
 mod router;
 mod router_agent;
@@ -1347,6 +1348,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             window_composited,
+            net_diagnostics::run_network_diagnostics,
             notifications::show_system_notification,
             router::detect_router,
             router::router_marks,
