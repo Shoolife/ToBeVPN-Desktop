@@ -7,9 +7,9 @@
 **Современный VPN-клиент для Windows, Linux и macOS с подпиской, выбором серверов и встроенными обновлениями.**
 
 [![Latest Release](https://img.shields.io/github/v/release/Shoolife/ToBeVPN-Desktop?display_name=tag&sort=semver&color=4CAF50&label=release)](https://github.com/Shoolife/ToBeVPN-Desktop/releases/latest)
-[![Linux](https://img.shields.io/badge/Linux-.deb%20%7C%20Arch-3A8DFF)](#)
-[![Windows](https://img.shields.io/badge/Windows-installer-3A8DFF)](#)
-[![macOS](https://img.shields.io/badge/macOS-.dmg-3A8DFF)](#)
+[![Linux](https://img.shields.io/badge/Linux-Ubuntu%2022.04%2B%20%7C%20Debian%2010%2B%20%7C%20Arch-3A8DFF)](#)
+[![Windows](https://img.shields.io/badge/Windows-10%2B-3A8DFF)](#)
+[![macOS](https://img.shields.io/badge/macOS-11%2B-3A8DFF)](#)
 
 </div>
 
