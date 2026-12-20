@@ -9,7 +9,7 @@
 [![Latest Release](https://img.shields.io/github/v/release/Shoolife/ToBeVPN-Desktop?display_name=tag&sort=semver&color=4CAF50&label=release)](https://github.com/Shoolife/ToBeVPN-Desktop/releases/latest)
 [![Linux](https://img.shields.io/badge/Linux-Ubuntu%2022.04%2B%20%7C%20Debian%2010%2B%20%7C%20Arch-3A8DFF)](#)
 [![Windows](https://img.shields.io/badge/Windows-10%2B-3A8DFF)](#)
-[![macOS](https://img.shields.io/badge/macOS-11%2B-3A8DFF)](#)
+[![macOS](https://img.shields.io/badge/macOS-13%2B-3A8DFF)](#)
 
 </div>
 
@@ -26,8 +26,8 @@ ToBeVPN — нативный desktop-клиент к VPN-сети с защищ�
 | Система | Минимальная версия | Какой файл скачать |
 |--|--|--|
 | 🪟 **Windows** | Windows 10 / 11, 64-бит | `ToBeVPN_<версия>_x64-setup.exe` |
-| 🍎 **macOS — Apple Silicon** (M1 и новее) | macOS 11 Big Sur | `ToBeVPN_<версия>_aarch64.dmg` |
-| 🍎 **macOS — Intel** | macOS 11 Big Sur | `ToBeVPN_<версия>_x64.dmg` |
+| 🍎 **macOS — Apple Silicon** (M1 и новее) | macOS 13 Ventura | `ToBeVPN_<версия>_aarch64.dmg` |
+| 🍎 **macOS — Intel** | macOS 13 Ventura | `ToBeVPN_<версия>_x64.dmg` |
 | 🐧 **Ubuntu, Debian, Linux Mint, Astra 1.8** | Ubuntu 22.04, Debian 12, Mint 21 | `ToBeVPN_<версия>_amd64.deb` |
 | 🐧 **Astra Linux 1.7 и другие старые системы** | Debian 10 и совместимые | `ToBeVPN_<версия>_amd64_legacy.deb` |
 | 🐧 **Arch Linux и производные** | — | `tobevpn-desktop-<версия>-1-x86_64.pkg.tar.zst` |
