@@ -1,14 +1,15 @@
 <div align="center">
 
-<img src="src-tauri/icons/icon.png" alt="ToBeVPN" width="160" height="160" />
+<img src="docs/icon.png" alt="ToBeVPN" width="160" height="160" />
 
 # ToBeVPN
 
-**Современный VPN-клиент для Linux и Windows с подпиской, выбором серверов и встроенными обновлениями.**
+**Современный VPN-клиент для Windows, Linux и macOS с подпиской, выбором серверов и встроенными обновлениями.**
 
 [![Latest Release](https://img.shields.io/github/v/release/Shoolife/ToBeVPN-Desktop?display_name=tag&sort=semver&color=4CAF50&label=release)](https://github.com/Shoolife/ToBeVPN-Desktop/releases/latest)
 [![Linux](https://img.shields.io/badge/Linux-.deb%20%7C%20Arch-3A8DFF)](#)
 [![Windows](https://img.shields.io/badge/Windows-installer-3A8DFF)](#)
+[![macOS](https://img.shields.io/badge/macOS-.dmg-3A8DFF)](#)
 
 </div>
 
@@ -23,19 +24,21 @@ ToBeVPN — нативный desktop-клиент к VPN-сети с защищ�
 | | |
 |--|--|
 | 🛡️ **Защищённое подключение** | VLESS + REALITY и Hysteria2, системный VPN через TUN |
-| 🖥️ **Linux / Windows** | `.deb` (в т.ч. сборка для Astra 1.7), пакет для Arch, установщик для Windows |
+| 🖥️ **Windows / Linux / macOS** | Установщик для Windows, `.deb` (в т.ч. сборка для Astra 1.7), пакет для Arch, `.dmg` для Mac на Intel и Apple Silicon |
 | 🌍 **Выбор сервера** | Список серверов с пингом и статусом, автоматический выбор лучшего |
 | 🧭 **Маршрутизация** | «Всегда напрямую» и «Всегда через VPN» для доменов, IP-адресов и подсетей |
-| 🏠 **VPN на роутере** | Подключение роутера с OpenWrt, свой сервер для каждого устройства; определение Keenetic |
+| 🏠 **VPN на роутере** | Подключение роутера с OpenWrt, свой сервер для каждого устройства; проверка модели Keenetic / Netcraze |
 | ⏸️ **Пауза в сети роутера** | В сети роутера с VPN — VPN компьютера на паузе, вне её — включается сам |
 | 📈 **Статистика** | Сессии, длительность и трафик по дням и часам |
 | 🚦 **Тест скорости** | Замер скорости и история замеров |
 | 🔐 **Вход через Telegram** | Без пароля, привязка устройства по QR или коду |
 | 💳 **Подписка** | Тариф, лимиты, устройства, промокоды и реферальная программа |
+| 🔔 **Новости** | Лента объявлений с отметкой непрочитанных |
 | 🔁 **Перенос настроек** | Экспорт и импорт настроек с выбором, что сохранить |
 | 🔄 **Встроенные обновления** | Проверка и установка с проверкой подписи; «Что нового» после обновления |
 | 🔑 **Права на Linux** | После установки VPN и обновления работают без повторных запросов пароля |
 | 🌗 **Внешний вид** | Светлая и тёмная темы, RU / EN, автозапуск |
+| 🎄 **Новогоднее оформление** | С 1 декабря по 14 января: снег, праздничные анимации, новогодние достижения и итоги года (каждую часть можно выключить) |
 | 🛟 **Резервный маршрут** | При недоступности основного бэкенда — автоматический повтор через резервный |
 
 ## Скриншоты
@@ -86,12 +89,12 @@ ToBeVPN — нативный desktop-клиент к VPN-сети с защищ�
 ## Связанные репозитории
 
 - **Android-клиент:** [ToBeVPN-Android](https://github.com/Shoolife/ToBeVPN-Android) — нативный Android-клиент
-- **Android TV-клиент:** [ToBeVPN-TV](https://github.com/Shoolife/ToBeVPN-TV) — Android TV / приставки
+- **Android TV-клиент:** [ToBeVPN-TV](https://github.com/Shoolife/ToBeVPN-TV) — Android TV / приставки и LG webOS
 
 ## Roadmap
 
-- [ ] macOS release target
-- [ ] Установка VPN на роутеры Keenetic
+- [x] Версия для macOS
+- [ ] Установка VPN на роутеры Keenetic / Netcraze
 
 ## Contributing
 
